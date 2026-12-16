@@ -126,18 +126,25 @@ internal static class BarkPushTests
         IReadOnlyList<RemoteServerReading> readings = [new(server.Id, server.ConnectionKey, new()
             { Sessions = [new() { Id = "first", State = "completed" }, new() { Id = "second", State = "completed" }] }, "")];
         var titles = new List<string>();
+        var groups = new List<string>();
         using var notifier = new RemoteBarkNotifier(() => (settings, readings), () => Address,
             new BarkPushClient(new Handler(async (request, ct) =>
             {
                 using var json = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(ct));
                 var payload = json.RootElement; titles.Add(payload.GetProperty("title").GetString()!);
-                check("Bark single line: the wire payload omits extra rows and preserves the server group", !payload.TryGetProperty("body", out _) && !payload.TryGetProperty("subtitle", out _) && !request.RequestUri!.AbsoluteUri.Contains(Key) && payload.GetProperty("group").GetString() == "BrimDeck · 234");
+                groups.Add(payload.GetProperty("group").GetString()!);
+                check("Bark single line: the wire payload omits extra rows", !payload.TryGetProperty("body", out _) && !payload.TryGetProperty("subtitle", out _) && !request.RequestUri!.AbsoluteUri.Contains(Key));
                 return Response();
             })), () => at);
         notifier.Enqueue(RemoteNoticeKind.Completion, [a, b]); await notifier.PendingDelivery;
         check("Bark single line: simultaneous sessions receive separate titles in the server group", titles.SequenceEqual(new[] { complete.Title, RemoteBarkNotifier.Message(RemoteNoticeKind.Completion, b, at).Title }));
         await notifier.TestAsync(Address, CancellationToken.None);
         check("Bark single line: the test button previews the same title-only layout", titles[^1] == $"✅ 234 · {Loc.T("测试通知", "Push test")} · {time}");
+        check("Bark single line: notifications and test messages use the SessionMonitor server group", groups.Count == 3 && groups.All(group => group == "SessionMonitor · 234"));
+        settings.RemoteServers.Clear();
+        await notifier.TestAsync(Address, CancellationToken.None);
+        string local = Loc.T("本机", "Local");
+        check("Bark single line: a test before adding a server identifies the local machine", titles[^1].StartsWith($"✅ {local} · ", StringComparison.Ordinal) && groups[^1] == "SessionMonitor · " + local);
     }
 
     private static async Task CheckQueue(Action<string, bool> check)

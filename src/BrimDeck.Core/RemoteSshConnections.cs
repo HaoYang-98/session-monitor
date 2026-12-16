@@ -145,11 +145,12 @@ public sealed class RemoteSshConnections(Func<Guid, string> password, Func<Remot
             command.CommandTimeout = TimeSpan.FromSeconds(45);
             await command.ExecuteAsync(ct).ConfigureAwait(false);
             if (command.ExitStatus is 20 or 21) throw new IOException(Loc.T("未找到可用的 Python 3.10+。请在“Python 路径”填写 Conda / 虚拟环境中 Python 的完整路径；不需要更改系统 Python。", "No usable Python 3.10+ found. Set Python path to your Conda or virtual environment executable; the system Python need not change."));
+            if (command.ExitStatus == 22) throw new IOException(Loc.T("采集端未能启动。请检查端口是否已被占用，并查看 Linux 采集端目录中的 collector.log。", "Collector startup failed. Check whether the port is in use and review collector.log in the Linux collector directory."));
             if (command.ExitStatus != 0) throw new IOException(Loc.T("采集端安装失败，请检查指定 Python、bash 和用户目录写入权限。", "Collector installation failed. Check the selected Python, bash and home directory write access."));
             foreach (string filename in new[] { "agent.py", "install.sh" }) sftp.DeleteFile(staging + "/" + filename);
             sftp.DeleteDirectory(staging); staging = null;
             using var health = new RemoteCodexClient();
-            await health.VerifyCollectorAsync(endpoint, server.CollectorPort, ct).ConfigureAwait(false);
+            await health.VerifyCollectorAsync(endpoint, server.CollectorPort, ct, requireQuotaProxy: true).ConfigureAwait(false);
         }
         catch (Exception ex) when (ex is SshException or SocketException or TimeoutException)
         { throw new IOException(Loc.T("SSH 安装采集端失败，请检查连接和服务器环境。", "Collector installation over SSH failed. Check the connection and server environment.")); }

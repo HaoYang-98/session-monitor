@@ -4,6 +4,7 @@ import io
 import json
 import os
 from pathlib import Path
+import socket
 import sqlite3
 import subprocess
 import shlex
@@ -422,6 +423,30 @@ class CollectorTests(unittest.TestCase):
         del env["HTTPS_PROXY"]
         subprocess.run(["bash", installer], env=env, check=True, stdout=subprocess.DEVNULL)
         self.assertEqual(proxy_file.read_text(), original)
+
+    def test_installer_reports_bind_failure_when_systemd_is_unavailable(self):
+        fake_bin = self.root / "bin"
+        fake_bin.mkdir()
+        systemctl = fake_bin / "systemctl"
+        systemctl.write_text("#!/bin/sh\nexit 1\n")
+        systemctl.chmod(0o700)
+        with socket.socket() as listener:
+            listener.bind(("127.0.0.1", 0))
+            listener.listen()
+            port = str(listener.getsockname()[1])
+            env = {**os.environ, "HOME": str(self.root), "CODEX_HOME": str(self.home),
+                   "XDG_DATA_HOME": str(self.root / "data"), "XDG_CONFIG_HOME": str(self.root / "config"),
+                   "PATH": str(fake_bin) + os.pathsep + os.environ["PATH"],
+                   "BRIMDECK_PYTHON": sys.executable, "BRIMDECK_AUTOSTART": "1", "BRIMDECK_COLLECTOR_PORT": port}
+            command = ["bash", str(Path(agent.__file__).with_name("install.sh"))]
+            result = subprocess.run(command, env=env, capture_output=True, text=True, timeout=15)
+            self.assertEqual(result.returncode, 22, result.stderr)
+            self.assertNotIn("Collector started", result.stdout)
+            log = self.root / "data/brimdeck-codex/collector.log"
+            self.assertIn("Address already in use", log.read_text())
+            env["BRIMDECK_AUTOSTART"] = "0"
+            result = subprocess.run(command, env=env, capture_output=True, text=True, check=True, timeout=15)
+            self.assertIn(f"serve --port {port}", result.stdout)
 
     def test_restart_during_long_turn_recognizes_activity_after_start_leaves_tail(self):
         path = self.session(events=["task_started"])

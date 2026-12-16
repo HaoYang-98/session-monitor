@@ -80,7 +80,7 @@ public sealed class RemoteBarkNotifier : IDisposable
     public Task<BarkPushResult> TestAsync(string address, CancellationToken cancellation)
     {
         var server = _current().Settings.RemoteServers.FirstOrDefault(s => s.Enabled);
-        var notice = new RemoteSessionNotice(server?.Id ?? Guid.Empty, server?.Name ?? "234", "test", Loc.T("测试通知", "Push test"));
+        var notice = new RemoteSessionNotice(server?.Id ?? Guid.Empty, server?.Name ?? Loc.T("本机", "Local"), "test", Loc.T("测试通知", "Push test"));
         return _client.SendAsync(BarkPushTarget.Parse(address), Message(RemoteNoticeKind.Completion, notice, _clock()), cancellation);
     }
 
@@ -90,7 +90,7 @@ public sealed class RemoteBarkNotifier : IDisposable
         string name = CompactLabel(notice.Title, Math.Min(16, 19 - Cells(server)));
         if (name.Length == 0) name = Loc.T("会话", "Session");
         string icon = kind == RemoteNoticeKind.Completion ? "✅" : "🟡";
-        return new($"{icon} {server} · {name} · {at.ToLocalTime():HH:mm}", "", "BrimDeck · " + notice.ServerName, "");
+        return new($"{icon} {server} · {name} · {at.ToLocalTime():HH:mm}", "", "SessionMonitor · " + notice.ServerName, "");
     }
 
     // A character budget keeps short names readable without splitting emoji or

@@ -853,7 +853,7 @@ def main():
         load_network_environment(agent_dir / "network.env")
         server = ThreadingHTTPServer(("127.0.0.1", args.port), handler(Collector(args.codex_home, args.state_home, quota_proxy_file)))
         server.daemon_threads = True
-        print(f"BrimDeck collector listening on 127.0.0.1:{server.server_port}", flush=True)
+        print(f"SessionMonitor collector listening on 127.0.0.1:{server.server_port}", flush=True)
         try:
             server.serve_forever()
         except KeyboardInterrupt:

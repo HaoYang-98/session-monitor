@@ -91,9 +91,26 @@ PY
 if systemctl --user daemon-reload && systemctl --user enable --now brimdeck-codex.service && systemctl --user restart brimdeck-codex.service; then
   printf 'Collector installed on 127.0.0.1:%s. Review the observer hooks using /hooks in Codex.\n' "$collector_port"
 elif [ "${BRIMDECK_AUTOSTART:-0}" = 1 ]; then
-  (umask 077; nohup "$python_bin" "$agent_dir/agent.py" serve --port "$collector_port" > "$agent_dir/collector.log" 2>&1 < /dev/null &)
+  collector_log=$(mktemp "$agent_dir/collector.XXXXXX")
+  (umask 077; exec nohup "$python_bin" "$agent_dir/agent.py" serve --port "$collector_port") > "$collector_log" 2>&1 < /dev/null &
+  collector_pid=$!
+  started=0
+  for attempt in {1..50}; do
+    kill -0 "$collector_pid" 2>/dev/null || break
+    if grep -Eq '^SessionMonitor collector listening on 127\.0\.0\.1:[0-9]+$' "$collector_log"; then
+      started=1
+      break
+    fi
+    sleep 0.1
+  done
+  mv -f -- "$collector_log" "$agent_dir/collector.log"
+  if [ "$started" = 0 ]; then
+    kill "$collector_pid" 2>/dev/null || true
+    printf '%s\n' 'Collector failed to start. Check the port and collector.log.' >&2
+    exit 22
+  fi
   printf '%s\n' 'Collector started without systemd. Review the observer hooks using /hooks in Codex.'
 else
   printf '%s\n' 'User systemd is unavailable. Start the collector in a persistent terminal:'
-  printf '%q %q serve\n' "$python_bin" "$agent_dir/agent.py"
+  printf '%q %q serve --port %q\n' "$python_bin" "$agent_dir/agent.py" "$collector_port"
 fi
