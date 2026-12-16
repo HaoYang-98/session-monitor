@@ -47,3 +47,4 @@ dev-docs/
 settings.json
 secrets.dat
 auth.json
+quota-proxy.json

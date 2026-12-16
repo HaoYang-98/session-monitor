@@ -38,6 +38,11 @@ internal sealed partial class RemoteCodexWindow : Window
     private readonly Button _refresh;
     private readonly Button _apply;
     private readonly ComboBox _quotaSource = new() { Width = 150, DisplayMemberPath = nameof(RemoteCodexServer.Name), SelectedValuePath = nameof(RemoteCodexServer.Id) };
+    private readonly StackPanel _quotaProxyPanel = new();
+    private readonly TextBox _quotaProxyIp = new() { MaxLength = 45 };
+    private readonly TextBox _quotaProxyPort = new() { MaxLength = 5 };
+    private readonly TextBlock _quotaProxyStatus = new() { TextWrapping = TextWrapping.Wrap };
+    private Guid? _displayedProxySource;
     private Guid? _quotaServer;
     private bool _notify;
     private bool _waitingNotify;
@@ -126,8 +131,9 @@ internal sealed partial class RemoteCodexWindow : Window
         DockPanel.SetDock(actions, Dock.Right);
         bottom.Children.Add(actions);
         actions.Children.Add(Button(Loc.T("取消", "Cancel"), Close));
-        _apply = Button(Loc.T("应用选择", "Apply selection"), () =>
+        _apply = Button(Loc.T("应用选择", "Apply selection"), async () =>
         {
+            if (_busy) return;
             try
             {
                 ValidateServers();
@@ -135,6 +141,19 @@ internal sealed partial class RemoteCodexWindow : Window
                 if (_barkOptions.Enabled && barkAddress.Length == 0)
                     throw new ArgumentException(Loc.T("启用手机推送前请填写 Bark 推送地址。", "Enter a Bark push URL before enabling phone notifications."));
                 if (_choices.Count > 512) throw new ArgumentException(Loc.T("最多监控 512 个会话。", "Select at most 512 sessions."));
+                if (_servers.FirstOrDefault(s => s.Id == _quotaServer && s.UseSsh) is { } source)
+                {
+                    var proxy = RemoteQuotaProxy.Parse(_quotaProxyIp.Text, _quotaProxyPort.Text);
+                    if (proxy != source.QuotaProxy)
+                    {
+                        SetQuotaBusy(true);
+                        _message.Text = Loc.T("正在应用 Linux 额度代理…", "Applying the Linux quota proxy…");
+                        _ssh.Retain(_servers);
+                        await _ssh.RunQuotaProxyActionAsync(source, proxy, test: false, _lifetime.Token);
+                        _lifetime.Token.ThrowIfCancellationRequested();
+                        source.QuotaProxy = proxy;
+                    }
+                }
                 foreach (var server in _servers.Where(s => s.UseSsh))
                 {
                     string secret = _passwords.GetValueOrDefault(server.Id, "");
@@ -145,6 +164,8 @@ internal sealed partial class RemoteCodexWindow : Window
                 apply(_servers.Select(s => s.Copy()).ToList(), _choices.Values.ToList(), _quotaServer, _notify, _waitingNotify, _barkOptions, barkAddress); Close();
             }
             catch (Exception ex) when (ex is ArgumentException or IOException or CryptographicException or UnauthorizedAccessException) { _message.Text = ex.Message; }
+            catch (OperationCanceledException) { }
+            finally { if (!_lifetime.IsCancellationRequested) SetQuotaBusy(false); }
         });
         _apply.Style = (Style)FindResource("ControlDialogPrimaryButton");
         _apply.Margin = new Thickness(0);
@@ -262,7 +283,12 @@ internal sealed partial class RemoteCodexWindow : Window
         label.Margin = new Thickness(0, 0, 10, 0);
         quota.Children.Add(label);
         AutomationProperties.SetName(_quotaSource, quotaLabel);
-        _quotaSource.SelectionChanged += (_, _) => { if (_quotaSource.SelectedValue is Guid id) _quotaServer = id; };
+        _quotaSource.SelectionChanged += (_, _) =>
+        {
+            if (_quotaSource.SelectedValue is not Guid id) return;
+            _quotaServer = id;
+            DrawQuotaProxy();
+        };
         _quotaSource.DropDownOpened += (_, _) => DrawQuotaSources();
         quota.Children.Add(_quotaSource);
         display.Children.Add(quota);
@@ -271,6 +297,29 @@ internal sealed partial class RemoteCodexWindow : Window
         quotaHint.TextWrapping = TextWrapping.Wrap;
         quotaHint.Margin = new Thickness(0, 8, 0, 0);
         display.Children.Add(quotaHint);
+        StyleInput(_quotaProxyIp);
+        StyleInput(_quotaProxyPort);
+        _quotaProxyPanel.Children.Add(FieldRow(
+            (Field(Loc.T("额度代理 IP", "Quota proxy IP"), _quotaProxyIp), 2),
+            (Field(Loc.T("HTTP 代理端口", "HTTP proxy port"), _quotaProxyPort, Loc.T("留空沿用服务器配置", "Blank uses server settings")), 2)));
+        var proxyHint = UI.Text(Loc.T("IP 相对于所选 Linux。代理已运行时，填写其 HTTP 或混合端口。",
+            "The IP is relative to the selected Linux server. Enter the running proxy's HTTP or mixed port."), 11.5, _palette.Secondary);
+        proxyHint.TextWrapping = TextWrapping.Wrap;
+        proxyHint.Margin = new Thickness(0, 6, 0, 0);
+        _quotaProxyPanel.Children.Add(proxyHint);
+        var proxyTest = new DockPanel { Margin = new Thickness(0, 8, 0, 0) };
+        var testButton = Button(Loc.T("测试额度读取", "Test quota"), () => _ = TestQuotaAsync());
+        DockPanel.SetDock(testButton, Dock.Left);
+        proxyTest.Children.Add(testButton);
+        _quotaProxyStatus.FontSize = 12;
+        _quotaProxyStatus.VerticalAlignment = VerticalAlignment.Center;
+        _quotaProxyStatus.Foreground = UI.Brush(_palette.Secondary);
+        AutomationProperties.SetLiveSetting(_quotaProxyStatus, AutomationLiveSetting.Polite);
+        proxyTest.Children.Add(_quotaProxyStatus);
+        _quotaProxyPanel.Children.Add(proxyTest);
+        display.Children.Add(_quotaProxyPanel);
+        _quotaProxyIp.TextChanged += (_, _) => _quotaProxyStatus.Text = "";
+        _quotaProxyPort.TextChanged += (_, _) => _quotaProxyStatus.Text = "";
         pane.Children.Add(Card(display));
 
         var desktop = new StackPanel();
@@ -480,6 +529,49 @@ internal sealed partial class RemoteCodexWindow : Window
     {
         _quotaSource.ItemsSource = _servers.ToArray();
         _quotaSource.SelectedValue = _quotaServer;
+        DrawQuotaProxy();
+    }
+
+    private void DrawQuotaProxy()
+    {
+        var server = _servers.FirstOrDefault(s => s.Id == _quotaServer && s.UseSsh);
+        _quotaProxyPanel.Visibility = server is null ? Visibility.Collapsed : Visibility.Visible;
+        if (_displayedProxySource == server?.Id) return;
+        _displayedProxySource = server?.Id;
+        _quotaProxyIp.Text = server?.QuotaProxy?.Address ?? "127.0.0.1";
+        _quotaProxyPort.Text = server?.QuotaProxy?.Port.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "";
+        _quotaProxyStatus.Text = "";
+    }
+
+    private void SetQuotaBusy(bool busy)
+    {
+        _busy = busy;
+        _quotaSource.IsEnabled = _quotaProxyPanel.IsEnabled = _serverList.IsEnabled = _refresh.IsEnabled = _apply.IsEnabled = !busy;
+    }
+
+    private async Task TestQuotaAsync()
+    {
+        if (_busy || _servers.FirstOrDefault(s => s.Id == _quotaServer && s.UseSsh) is not { } server) return;
+        SetQuotaBusy(true);
+        try
+        {
+            var proxy = RemoteQuotaProxy.Parse(_quotaProxyIp.Text, _quotaProxyPort.Text);
+            _quotaProxyStatus.Text = Loc.T("正在从 Linux 读取额度…", "Reading quota from Linux…");
+            _ssh.Retain(_servers);
+            string result = await _ssh.RunQuotaProxyActionAsync(server, proxy, test: true, _lifetime.Token);
+            _quotaProxyStatus.Text = result switch
+            {
+                "ok" => Loc.T("已读取到额度。点击「应用选择」保存。", "Quota read successfully. Use Apply selection to save."),
+                "sign-in" or "http-401" => Loc.T("请在该 Linux 用户下重新用 ChatGPT 登录 Codex。", "Sign in to Codex with ChatGPT as this Linux user."),
+                "proxy" => Loc.T("无法通过该 HTTP 代理访问 chatgpt.com，请检查代理地址、端口和运行状态。", "Could not reach chatgpt.com through this HTTP proxy. Check the address, port and proxy status."),
+                "http-403" => Loc.T("额度接口拒绝访问（403），请检查 Linux 出口和 Codex 登录。", "Quota access was denied (403). Check the Linux network route and Codex sign-in."),
+                "http-429" => Loc.T("额度接口请求过多（429），请稍后重试。", "Quota requests are rate limited (429). Try again later."),
+                _ => Loc.T("未能读取额度，请检查 Linux 网络和 Codex 登录。", "Could not read quota. Check the Linux network and Codex sign-in.")
+            };
+        }
+        catch (Exception ex) when (ex is ArgumentException or IOException) { _quotaProxyStatus.Text = ex.Message; }
+        catch (OperationCanceledException) { }
+        finally { if (!_lifetime.IsCancellationRequested) SetQuotaBusy(false); }
     }
 
     private bool ConfirmHost(RemoteCodexServer server, string fingerprint)

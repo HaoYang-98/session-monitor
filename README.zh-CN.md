@@ -16,7 +16,7 @@ SessionMonitor 是一个 Windows 桌面灵动岛，通过 SSH 查看多台 Linux
 
 在 **管理会话 → 显示与通知 → Codex 额度来源** 选择一台服务器。那台 Linux 上的采集器使用本机 Codex CLI 的 ChatGPT 登录，通过 HTTPS 请求 `chatgpt.com` 的额度，再通过 SSH 把用量窗口和重置时间发回 Windows。登录令牌保存在 Linux 上。
 
-Linux 能直接访问 `chatgpt.com` 时即可读取。Linux 需要代理时，可让采集器使用服务器能访问的 HTTP(S) 代理。SessionMonitor 依赖 Linux 已有的网络出口，Windows 的代理或 VPN 需要单独配置给 Linux 才能使用。额度不可用时，已连接服务器的会话继续刷新。
+Linux 能直接访问 `chatgpt.com` 时即可读取。Linux 需要代理时，可在同一页填写额度代理 IP 和 HTTP 端口，点击「测试额度读取」，成功后点击「应用选择」。默认 IP 127.0.0.1 指所选 Linux，端口留空沿用服务器配置。SessionMonitor 依赖 Linux 已有的网络出口，Windows 的代理或 VPN 需要单独配置给 Linux 才能使用。额度不可用时，已连接服务器的会话继续刷新。
 
 [Linux 采集器指南](tools/remote-codex/README.zh-CN.txt)包含 Python 路径、代理配置、更新和故障排查。
 
@@ -26,10 +26,10 @@ Linux 能直接访问 `chatgpt.com` 时即可读取。Linux 需要代理时，�
 
 ```powershell
 dotnet build BrimDeck.sln -c Release
-./scripts/Publish-Release.ps1 -Version 0.1.0
+./scripts/Publish-Release.ps1 -Version 0.1.1
 ```
 
-安装版、免安装 ZIP 和更新文件在 `artifacts/releases`。参见 [0.1.0 发布说明](releases/0.1.0.md)。
+安装版、免安装 ZIP 和更新文件在 `artifacts/releases`。参见 [0.1.1 发布说明](releases/0.1.1.md)。
 
 ## 开源与署名
 

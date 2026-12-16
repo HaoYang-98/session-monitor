@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import contextlib
 import datetime as dt
+import ipaddress
 import json
 import math
 import os
@@ -20,8 +21,10 @@ import shutil
 import sqlite3
 import subprocess
 import sys
+import tempfile
 import threading
 import time
+from http.client import HTTPException, HTTPSConnection
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.error import HTTPError
 from urllib.parse import parse_qs, urlsplit
@@ -118,6 +121,68 @@ def record_hook(payload, folder, owner=None):
 class NoRedirect(HTTPRedirectHandler):
     def redirect_request(self, req, fp, code, msg, headers, newurl):
         return None
+
+
+class QuotaSignInError(ValueError):
+    pass
+
+
+class QuotaProxyError(OSError):
+    pass
+
+
+def validate_quota_proxy(host, port):
+    if not isinstance(port, int) or isinstance(port, bool) or not 1 <= port <= 65535 or "%" in host:
+        raise ValueError("Invalid quota proxy address or port")
+    return str(ipaddress.ip_address(host)), port
+
+
+def read_quota_proxy(path):
+    if path is None:
+        return None
+    try:
+        with path.open() as stream:
+            return validate_quota_proxy(*json.loads(stream.read(1024)))
+    except (OSError, ValueError, TypeError):
+        return None
+
+
+def set_quota_proxy(path, proxy):
+    if proxy is None:
+        path.unlink(missing_ok=True)
+        return
+    with tempfile.NamedTemporaryFile(mode="w", dir=path.parent, delete=False) as stream:
+        temporary = Path(stream.name)
+        try:
+            json.dump(proxy, stream)
+            stream.close()
+            temporary.replace(path)
+        finally:
+            temporary.unlink(missing_ok=True)
+
+
+def read_quota_response(headers, proxy):
+    host = "chatgpt.com"
+    route = "/backend-api/wham/usage"
+    url = f"https://{host}{route}"
+    if proxy is None:
+        with build_opener(NoRedirect).open(Request(url, headers=headers), timeout=4) as response:
+            return response.read(1_000_001)
+    # The explicit HTTP proxy uses CONNECT. TLS is validated for chatgpt.com inside the tunnel.
+    connection = HTTPSConnection(*proxy, timeout=4)
+    connection.set_tunnel(host, 443)
+    try:
+        try:
+            connection.connect()
+        except (OSError, HTTPException) as error:
+            raise QuotaProxyError("Could not reach chatgpt.com through the configured HTTP proxy") from error
+        connection.request("GET", route, headers=headers)
+        with connection.getresponse() as response:
+            if response.status != 200:
+                raise HTTPError(url, response.status, "", response.headers, None)
+            return response.read(1_000_001)
+    finally:
+        connection.close()
 
 
 def load_network_environment(path):
@@ -279,12 +344,13 @@ def controls_before(path, offset):
 
 
 class Collector:
-    def __init__(self, home, folder):
+    def __init__(self, home, folder, quota_proxy_file=None):
         self.home, self.folder = home.resolve(), folder
         self.lock, self.quota_lock = threading.RLock(), threading.Lock()
         self.catalog_cache, self.catalog_time, self.log_cache = {}, 0.0, {}
         self.discussion_cache = {}
         self.quota, self.quota_due, self.quota_busy = None, 0.0, False
+        self.quota_proxy_file, self.quota_proxy = quota_proxy_file, None
         self.gpu_lock = threading.Lock()
         self.gpu, self.gpu_due, self.gpu_busy = None, 0.0, False
 
@@ -576,42 +642,50 @@ class Collector:
     def quota_reading(self):
         # An HTTPS timeout must not delay session state or notifications.
         with self.quota_lock:
+            proxy = read_quota_proxy(self.quota_proxy_file)
+            if proxy != self.quota_proxy:
+                self.quota_proxy = proxy
+                self.quota, self.quota_due = None, 0.0
             if not self.quota_busy and time.monotonic() >= self.quota_due:
                 self.quota_busy = True
-                threading.Thread(target=self._refresh_quota, daemon=True, name="sessionmonitor-quota").start()
+                threading.Thread(target=self._refresh_quota, args=(proxy,), daemon=True, name="sessionmonitor-quota").start()
             return self.quota
 
-    def _refresh_quota(self):
+    def _refresh_quota(self, proxy=None):
         retry_after = 60
         reading = None
         error = "Quota unavailable: check Linux Codex ChatGPT sign-in and network access."
         try:
-            reading = self._query_quota()
+            reading = self._query_quota(proxy)
         except HTTPError as response:
             if response.code == 429:
                 retry_after = 120
             error = f"OpenAI HTTP {response.code}; check the Linux Codex sign-in and network access."
-        except (OSError, ValueError, TypeError, AttributeError, OverflowError):
+        except QuotaProxyError:
+            error = "Cannot connect to chatgpt.com through the configured Linux HTTP proxy."
+        except (OSError, HTTPException, ValueError, TypeError, AttributeError, OverflowError):
             pass
         finally:
             with self.quota_lock:
-                self.quota = reading if reading is not None else {**(self.quota or {}), "error": error}
-                self.quota_due = time.monotonic() + retry_after
+                if proxy == self.quota_proxy:
+                    self.quota = reading if reading is not None else {**(self.quota or {}), "error": error}
+                    self.quota_due = time.monotonic() + retry_after
                 self.quota_busy = False
 
-    def _query_quota(self):
-        with (self.home / "auth.json").open() as stream:
-            auth = json.load(stream)
+    def _query_quota(self, proxy=None):
+        try:
+            with (self.home / "auth.json").open() as stream:
+                auth = json.load(stream)
+        except (OSError, ValueError) as error:
+            raise QuotaSignInError("No readable Codex sign-in") from error
         tokens = auth.get("tokens") or {}
         token = tokens.get("access_token")
         if not isinstance(token, str) or not token:
-            raise ValueError("No ChatGPT sign-in in auth.json; sign in using Codex on Linux.")
+            raise QuotaSignInError("No ChatGPT sign-in in auth.json; sign in using Codex on Linux.")
         headers = {"Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": "SessionMonitor-Remote/1"}
         if tokens.get("account_id"):
             headers["ChatGPT-Account-Id"] = str(tokens["account_id"])
-        request = Request("https://chatgpt.com/backend-api/wham/usage", headers=headers)
-        with build_opener(NoRedirect).open(request, timeout=4) as response:
-            data = json.loads(response.read(1_000_001))
+        data = json.loads(read_quota_response(headers, proxy))
         windows = []
         for key in ("primary_window", "secondary_window"):
             window = (data.get("rate_limit") or {}).get(key) or {}
@@ -657,7 +731,7 @@ def handler(collector):
                     data = dict(protocolVersion=1, collectedAt=now, sessions=collector.sessions(ids), quota=quota,
                                 gpu=collector.gpu_inventory())
                 elif parts.path == "/health":
-                    data = dict(service="brimdeck-codex", protocolVersion=1, collectedAt=now)
+                    data = dict(service="brimdeck-codex", protocolVersion=1, collectedAt=now, quotaProxy=True)
                 else:
                     self.reply(404, {"error": "Unknown route"})
                     return
@@ -733,13 +807,31 @@ def install_hooks(home, script, folder=None):
     print("Hooks installed. Open /hooks in Codex to review and trust them, then start or resume the sessions to monitor.")
 
 
+def test_quota(collector, proxy):
+    try:
+        collector._query_quota(proxy)
+        return "ok"
+    except QuotaSignInError:
+        return "sign-in"
+    except QuotaProxyError:
+        return "proxy"
+    except HTTPError as error:
+        return f"http-{error.code}"
+    except (OSError, HTTPException, ValueError, TypeError, AttributeError, OverflowError):
+        return "unavailable"
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=["serve", "hook", "install-hooks"])
+    parser.add_argument("command", choices=["serve", "hook", "install-hooks", "set-quota-proxy", "test-quota"])
     parser.add_argument("--codex-home", type=Path, default=codex_home())
     parser.add_argument("--state-home", type=Path, default=state_home())
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--proxy-ip", default="127.0.0.1")
+    parser.add_argument("--proxy-port", type=int)
     args = parser.parse_args()
+    agent_dir = Path(__file__).resolve().parent
+    quota_proxy_file = agent_dir / "quota-proxy.json"
     if args.command == "hook":
         try:
             record_hook(json.loads(sys.stdin.buffer.read(1_000_000)), args.state_home)
@@ -748,9 +840,18 @@ def main():
         print("{}")
     elif args.command == "install-hooks":
         install_hooks(args.codex_home, Path(__file__), args.state_home)
+    elif args.command in ("set-quota-proxy", "test-quota"):
+        proxy = validate_quota_proxy(args.proxy_ip, args.proxy_port) if args.proxy_port is not None else None
+        if args.command == "set-quota-proxy":
+            set_quota_proxy(quota_proxy_file, proxy)
+        else:
+            load_network_environment(agent_dir / "network.env")
+            configured_home = agent_dir / "codex-home"
+            home = Path(configured_home.read_text().strip()) if configured_home.is_file() else args.codex_home
+            print(test_quota(Collector(home, args.state_home), proxy))
     else:
-        load_network_environment(Path(__file__).with_name("network.env"))
-        server = ThreadingHTTPServer(("127.0.0.1", args.port), handler(Collector(args.codex_home, args.state_home)))
+        load_network_environment(agent_dir / "network.env")
+        server = ThreadingHTTPServer(("127.0.0.1", args.port), handler(Collector(args.codex_home, args.state_home, quota_proxy_file)))
         server.daemon_threads = True
         print(f"BrimDeck collector listening on 127.0.0.1:{server.server_port}", flush=True)
         try:

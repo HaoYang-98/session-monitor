@@ -299,14 +299,15 @@ class CollectorTests(unittest.TestCase):
         started, release, finished = threading.Event(), threading.Event(), threading.Event()
         refresh = self.collector._refresh_quota
 
-        def query():
+        def query(proxy):
+            self.assertIsNone(proxy)
             started.set()
             release.wait()
             raise TimeoutError()
 
-        def refresh_and_signal():
+        def refresh_and_signal(proxy):
             try:
-                refresh()
+                refresh(proxy)
             finally:
                 finished.set()
 
@@ -331,6 +332,37 @@ class CollectorTests(unittest.TestCase):
                 worker.join(timeout=2)
             self.assertTrue(finished.wait(2))
             self.assertTrue(self.collector.quota_reading()["error"])
+
+    def test_explicit_http_proxy_sets_up_tls_tunnel_to_quota_host(self):
+        headers = {"Authorization": "Bearer TEST_ONLY"}
+        with patch.object(agent, "HTTPSConnection") as factory:
+            connection = factory.return_value
+            response = connection.getresponse.return_value.__enter__.return_value
+            response.status = 200
+            response.read.return_value = b"{}"
+            self.assertEqual(agent.read_quota_response(headers, ("127.0.0.1", 7890)), b"{}")
+            factory.assert_called_once_with("127.0.0.1", 7890, timeout=4)
+            connection.set_tunnel.assert_called_once_with("chatgpt.com", 443)
+            connection.request.assert_called_once_with("GET", "/backend-api/wham/usage", headers=headers)
+            connection.connect.side_effect = ConnectionRefusedError()
+            with self.assertRaises(agent.QuotaProxyError):
+                agent.read_quota_response(headers, ("127.0.0.1", 7890))
+
+    def test_quota_proxy_changes_invalidate_cached_reading_without_restarting_collector(self):
+        path = self.root / "quota-proxy.json"
+        collector = agent.Collector(self.home, self.state, path)
+        collector.quota = {"error": "cached"}
+        collector.quota_due = agent.time.monotonic() + 60
+        collector.quota_busy = True
+        agent.set_quota_proxy(path, ("127.0.0.1", 7890))
+        self.assertEqual(path.stat().st_mode & 0o777, 0o600)
+        self.assertIsNone(collector.quota_reading())
+        self.assertEqual(collector.quota_proxy, ("127.0.0.1", 7890))
+        collector.quota = {"error": "previous proxy"}
+        agent.set_quota_proxy(path, None)
+        self.assertFalse(path.exists())
+        self.assertIsNone(collector.quota_reading())
+        self.assertIsNone(collector.quota_proxy)
 
     def test_http_catalog_pagination_selected_state_and_errors(self):
         self.session("one", ["task_complete"])

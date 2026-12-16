@@ -30,6 +30,17 @@ internal static class RemoteSshTests
         check("SSH: Python path must be absolute to avoid a different noninteractive PATH", pythonRejected);
         server.PythonPath = "";
         check("SSH: host keys use SHA256 fingerprints", RemoteSshConnections.Fingerprint([1, 2, 3]).StartsWith("SHA256:") && !RemoteSshConnections.Fingerprint([1, 2, 3]).EndsWith('='));
+        check("Quota proxy: a blank port uses the Linux network settings", RemoteQuotaProxy.Parse("", "") is null);
+        check("Quota proxy: an omitted address defaults to Linux loopback", RemoteQuotaProxy.Parse("", "7890") == new RemoteQuotaProxy("127.0.0.1", 7890));
+        check("Quota proxy: IPv6 works and survives copying and serialization",
+            JsonSerializer.Deserialize<RemoteCodexServer>(JsonSerializer.Serialize(new RemoteCodexServer
+                { QuotaProxy = RemoteQuotaProxy.Parse("::1", "7890") }.Copy()))?.QuotaProxy == new RemoteQuotaProxy("::1", 7890));
+        foreach (var (address, proxyPort) in new[] { ("http://127.0.0.1", "7890"), ("127.0.0.1", "0"), ("127.0.0.1", "65536") })
+        {
+            bool refused = false;
+            try { RemoteQuotaProxy.Parse(address, proxyPort); } catch (ArgumentException) { refused = true; }
+            check("Quota proxy: malformed addresses and ports are refused", refused);
+        }
         using (var noPassword = new RemoteSshConnections(_ => ""))
         {
             bool rejected = false;
@@ -64,6 +75,12 @@ internal static class RemoteSshTests
             check("SSH integration: connections are reused and host trust is remembered", confirmations == 1 && fixture.HostKeyFingerprint.StartsWith("SHA256:"));
             await ssh.InstallCollectorAsync(fixture, deadline.Token);
             check("SSH integration: collector resources upload over SFTP and the installer executes", true);
+            var proxy = new RemoteQuotaProxy("127.0.0.1", 7890);
+            check("SSH integration: quota proxy test reports the Linux result",
+                await ssh.RunQuotaProxyActionAsync(fixture, proxy, test: true, deadline.Token) == "ok");
+            await ssh.RunQuotaProxyActionAsync(fixture, proxy, test: false, deadline.Token);
+            await ssh.RunQuotaProxyActionAsync(fixture, null, test: false, deadline.Token);
+            check("SSH integration: proxy settings can be applied and cleared through SSH", true);
             var mismatch = fixture.Copy(); mismatch.HostKeyFingerprint = "SHA256:wrong";
             using var changed = new RemoteSshConnections(_ => "fixture-password");
             bool refused = false;

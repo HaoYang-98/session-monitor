@@ -16,7 +16,7 @@ Each Windows edition stores its settings in `%LOCALAPPDATA%\SessionMonitor`.
 
 In **Manage sessions → Display & notifications**, choose a quota source. That Linux collector uses its local Codex CLI ChatGPT sign-in to request quota from `chatgpt.com` over HTTPS. It returns usage windows and reset times through the SSH connection. The sign-in token stays on the server.
 
-The collector can use direct access or an HTTP(S) proxy reachable from Linux, configured with `HTTPS_PROXY`. Configure the Linux route separately from any Windows proxy or VPN. Quota is optional. Session status continues to refresh if the quota endpoint is unreachable.
+The collector can use direct access or an HTTP proxy reachable from Linux. Set its IP and port in the quota section, choose **Test quota**, then apply. The default IP, `127.0.0.1`, means the selected Linux host. Leave the port blank to use the server's existing settings. Configure the Linux route separately from any Windows proxy or VPN. Quota is optional. Session status continues to refresh if the quota endpoint is unreachable.
 
 For Python selection, proxy setup, and connection troubleshooting, see the [collector guide in Chinese](tools/remote-codex/README.zh-CN.txt).
 
@@ -26,10 +26,10 @@ On Windows with .NET 10 SDK and PowerShell, run:
 
 ```powershell
 dotnet build BrimDeck.sln -c Release
-./scripts/Publish-Release.ps1 -Version 0.1.0
+./scripts/Publish-Release.ps1 -Version 0.1.1
 ```
 
-The release script writes the installer, portable ZIP, and update files to `artifacts/releases`. The [release notes](releases/0.1.0.md) describe the initial release.
+The release script writes the installer, portable ZIP, and update files to `artifacts/releases`. The [release notes](releases/0.1.1.md) describe the quota proxy update.
 
 ## Credits
 

@@ -28,7 +28,8 @@ def main():
     logging.getLogger("paramiko").setLevel(logging.CRITICAL)
     class Http(BaseHTTPRequestHandler):
         def do_GET(self):
-            data = json.dumps({"service": "brimdeck-codex", "protocolVersion": 1, "sessions": [{"id": "ssh-fixture", "title": "Fixture", "state": "completed"}]}).encode()
+            data = json.dumps({"service": "brimdeck-codex", "protocolVersion": 1, "quotaProxy": True,
+                               "sessions": [{"id": "ssh-fixture", "title": "Fixture", "state": "completed"}]}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(data)))
@@ -106,9 +107,12 @@ def main():
             return paramiko.OPEN_SUCCEEDED if kind == "session" else paramiko.OPEN_FAILED_ADMINISTRATIVELY_PROHIBITED
 
         def check_channel_exec_request(self, channel, command):
-            commands.append(command.decode())
+            command = command.decode()
+            commands.append(command)
             def finish():
                 time.sleep(0.05)
+                if 'test-quota' in command:
+                    channel.sendall(b"ok\n")
                 channel.send_exit_status(0)
                 channel.shutdown_write()
                 channel.close()
@@ -171,6 +175,9 @@ def main():
             for filename in ("agent.py", "install.sh"):
                 assert uploaded.get(filename) == Path(__file__).with_name(filename).read_bytes(), filename + " upload differs"
             assert any("BRIMDECK_AUTOSTART=1" in command and "/install.sh" in command for command in commands)
+            assert any("test-quota --proxy-ip '127.0.0.1' --proxy-port 7890" in command for command in commands)
+            assert any("set-quota-proxy --proxy-ip '127.0.0.1' --proxy-port 7890" in command for command in commands)
+            assert any(command.endswith(" set-quota-proxy") for command in commands)
             assert any("BRIMDECK_PYTHON='/fixture/conda environment/bin/python3'" in command for command in commands), "Python path was not passed as one quoted value"
             assert len(bad_password_attempts) == 1, "Repeated bad-password requests were not backed off"
             print("SSH integration: uploaded collector resources verified; fixture installer command received.")

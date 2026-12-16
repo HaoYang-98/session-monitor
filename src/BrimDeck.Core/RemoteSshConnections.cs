@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Net.Sockets;
 using System.Reflection;
 using System.Security.Cryptography;
@@ -152,6 +153,36 @@ public sealed class RemoteSshConnections(Func<Guid, string> password, Func<Remot
         }
         catch (Exception ex) when (ex is SshException or SocketException or TimeoutException)
         { throw new IOException(Loc.T("SSH 安装采集端失败，请检查连接和服务器环境。", "Collector installation over SSH failed. Check the connection and server environment.")); }
+        finally { entry.Gate.Release(); }
+    }
+
+    public async Task<string> RunQuotaProxyActionAsync(RemoteCodexServer server, RemoteQuotaProxy? proxy, bool test, CancellationToken ct)
+    {
+        if (!server.UseSsh)
+            throw new ArgumentException(Loc.T("通过 SSH 连接后才能从这里配置或测试代理。", "Use an SSH connection to configure or test the proxy here."));
+        var endpoint = await ResolveAsync(server, ct).ConfigureAwait(false);
+        var entry = _entries[server.Id];
+        await entry.Gate.WaitAsync(ct).ConfigureAwait(false);
+        try
+        {
+            using var health = new RemoteCodexClient();
+            await health.VerifyCollectorAsync(endpoint, server.CollectorPort, ct, requireQuotaProxy: true).ConfigureAwait(false);
+            const string setup = "dir=\"${XDG_DATA_HOME:-$HOME/.local/share}/brimdeck-codex\"; " +
+                "IFS= read -r python < \"$dir/python-path\" || exit 21; ";
+            string action = test ? "test-quota" : "set-quota-proxy";
+            string arguments = proxy is null ? "" : " --proxy-ip " + ShellQuote(proxy.Address) +
+                " --proxy-port " + proxy.Port.ToString(CultureInfo.InvariantCulture);
+            using var command = entry.Client!.CreateCommand(setup + "\"$python\" \"$dir/agent.py\" " + action + arguments);
+            command.CommandTimeout = TimeSpan.FromSeconds(12);
+            await command.ExecuteAsync(ct).ConfigureAwait(false);
+            if (command.ExitStatus is 2 or 21 or 126 or 127)
+                throw new IOException(Loc.T("请先在「服务器连接」中点击「安装/启动采集端」，更新所选服务器上的采集端。", "First update the collector on the selected server using Install/start collector in Server connections."));
+            if (command.ExitStatus != 0)
+                throw new IOException(Loc.T("无法在 Linux 上配置或测试额度代理，请检查采集端和用户目录权限。", "Could not configure or test quota on Linux. Check the collector and home directory permissions."));
+            return command.Result.Trim();
+        }
+        catch (Exception ex) when (ex is SshException or SocketException or TimeoutException)
+        { throw new IOException(Loc.T("Linux 额度代理操作超时或 SSH 连接中断。", "The Linux quota proxy operation timed out or the SSH connection was interrupted.")); }
         finally { entry.Gate.Release(); }
     }
 

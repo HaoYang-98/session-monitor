@@ -16,7 +16,9 @@ Python 路径可留空，让安装程序查找 Python 3.10 以上的解释器。
 
 额度来源可以只选一台服务器，其余服务器继续报告会话状态。采集器读取所选 Linux 用户的 Codex CLI ChatGPT 登录，并从该服务器向 chatgpt.com 发起 HTTPS 请求。它通过 SSH 返回用量窗口、重置时间或错误状态，令牌保留在 Linux。只使用 API Key 登录时，采集器没有所需的 ChatGPT 登录。
 
-直连可用时，选择额度来源即可。如果服务器需要 HTTP(S) 代理，请在 Linux 上使用相同账号，进入下载或克隆的仓库中的 tools/remote-codex 目录运行安装脚本。下面的端口是示例，换成 Linux 能访问的代理地址：
+使用 SessionMonitor 0.1.1 时，先通过「服务器连接 → 安装/启动采集端」更新选中的 Linux 采集器。到「显示与通知 → 灵动岛显示」选择额度来源，再填 Linux 能访问的 HTTP 代理 IP 和端口。默认 IP 127.0.0.1 指这台 Linux。可填代理的 HTTP 或混合端口，测试成功后点击「应用选择」。留空端口时使用服务器原有网络配置。代理测试只读额度，应用之后才修改 Linux 上的额度代理。
+
+也可以在 Linux 上使用相同账号，进入仓库中的 tools/remote-codex 目录运行安装脚本。下面的端口是示例，换成 Linux 能访问的代理地址：
 
     export HTTPS_PROXY=http://127.0.0.1:7890
     bash install.sh

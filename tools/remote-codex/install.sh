@@ -49,6 +49,10 @@ python_bin="$("$python_bin" -c 'import sys; print(sys.executable)')"
 mkdir -p "$agent_dir" "$unit_dir"
 cp "$source_dir/agent.py" "$agent_dir/agent.py"
 chmod 700 "$agent_dir"
+if [ -z "${CODEX_HOME:-}" ] && [ -r "$agent_dir/codex-home" ]; then
+  IFS= read -r CODEX_HOME < "$agent_dir/codex-home"
+  export CODEX_HOME
+fi
 "$python_bin" "$agent_dir/agent.py" install-hooks
 (umask 077; printf '%s\n' "$python_bin" > "$agent_dir/python-path")
 
@@ -67,6 +71,8 @@ lines = ['[Unit]', 'Description=BrimDeck remote Codex collector', '', '[Service]
          'Restart=on-failure', 'RestartSec=5', 'UMask=0077']
 if os.environ.get('CODEX_HOME'):
     lines.append('Environment=' + quote('CODEX_HOME=' + os.environ['CODEX_HOME']))
+    pathlib.Path(script).with_name('codex-home').write_text(
+        str(pathlib.Path(os.environ['CODEX_HOME']).expanduser().resolve()) + '\n')
 if os.environ.get('BRIMDECK_STATE_HOME'):
     lines.append('Environment=' + quote('BRIMDECK_STATE_HOME=' + os.environ['BRIMDECK_STATE_HOME']))
 # A service does not inherit the terminal's network proxy. Keep the small,

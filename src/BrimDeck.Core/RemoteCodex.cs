@@ -1,3 +1,5 @@
+using System.Globalization;
+using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Serialization;
@@ -16,6 +18,7 @@ public sealed class RemoteCodexServer
     public string Username { get; set; } = "";
     public int CollectorPort { get; set; } = 8765;
     public string PythonPath { get; set; } = "";
+    public RemoteQuotaProxy? QuotaProxy { get; set; }
     public bool SessionsExpanded { get; set; } = true;
     public bool DashboardExpanded { get; set; } = true;
     public string HostKeyFingerprint { get; set; } = "";
@@ -31,6 +34,20 @@ public sealed class RemoteCodexServer
             uri.Scheme == "http" && !uri.IsLoopback)
             throw new ArgumentException(Loc.T("请填写 SSH 转发的本机 HTTP 地址，或 HTTPS 地址。", "Use a local HTTP SSH tunnel address or an HTTPS address."));
         return uri;
+    }
+}
+
+public sealed record RemoteQuotaProxy(string Address, int Port)
+{
+    public static RemoteQuotaProxy? Parse(string address, string port)
+    {
+        if (string.IsNullOrWhiteSpace(port)) return null;
+        if (!int.TryParse(port.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int number) || number is < 1 or > 65535)
+            throw new ArgumentException(Loc.T("代理端口必须在 1–65535 之间。", "Enter a proxy port from 1 to 65535."));
+        address = string.IsNullOrWhiteSpace(address) ? "127.0.0.1" : address.Trim();
+        if (address.Contains('%') || !IPAddress.TryParse(address, out var ip))
+            throw new ArgumentException(Loc.T("请填写 Linux 能访问的 IPv4 或 IPv6 代理地址。", "Enter an IPv4 or IPv6 proxy address reachable from Linux."));
+        return new(ip.ToString(), number);
     }
 }
 
@@ -128,7 +145,7 @@ public sealed class RemoteCodexClient : IDisposable
             settings.RemoteSessions.Where(c => c.ServerId == server.Id).Select(c => c.SessionId).ToArray(), catalog,
             RemoteCompactRings.QuotaServer(settings)?.Id == server.Id, ct)));
 
-    public async Task VerifyCollectorAsync(Uri endpoint, int port, CancellationToken ct)
+    public async Task VerifyCollectorAsync(Uri endpoint, int port, CancellationToken ct, bool requireQuotaProxy = false)
     {
         var deadline = DateTimeOffset.UtcNow.AddSeconds(6);
         do
@@ -154,6 +171,8 @@ public sealed class RemoteCodexClient : IDisposable
                         : root.TryGetProperty("collectedAt", out var at) && at.ValueKind == JsonValueKind.String && at.TryGetDateTimeOffset(out _);
                     if (!identity || !root.TryGetProperty("protocolVersion", out var version) || version.ValueKind != JsonValueKind.Number ||
                         !version.TryGetInt32(out int protocol) || protocol != 1) throw WrongCollector(port);
+                    if (requireQuotaProxy && (!root.TryGetProperty("quotaProxy", out var proxy) || proxy.ValueKind != JsonValueKind.True))
+                        throw new IOException(Loc.T("请先在「服务器连接」中点击「安装/启动采集端」，更新所选服务器上的采集端。", "First update the collector on the selected server using Install/start collector in Server connections."));
                     return;
                 }
                 catch (JsonException) { throw WrongCollector(port); }
