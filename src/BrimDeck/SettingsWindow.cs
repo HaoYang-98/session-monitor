@@ -36,7 +36,7 @@ public sealed partial class SettingsWindow : Window
     // basic pages, and the system monitor's page (MonitorSettingsPage) has its own group after music, then the clipboard's two
     // pages, before About.
     private static readonly int[] PageOrder = [0, 1, 2, ThemePage, HotkeysPage, 3, 4, 5, 6, MonitorSettingsPage, SensorsPage, ClipboardSettingsPage, TransferSettingsPage, DevicesSettingsPage, 7];
-    private static readonly int[] RemotePageOrder = [0, 1, 2, HotkeysPage, DevicesSettingsPage, 7];
+    private static readonly int[] RemotePageOrder = [0, 1, 2, ThemePage, HotkeysPage, DevicesSettingsPage, 7];
     private IReadOnlyList<int> NavigationPages => S.RemoteCompactOnly ? RemotePageOrder : PageOrder;
     private int _page;
     private bool _preview;
