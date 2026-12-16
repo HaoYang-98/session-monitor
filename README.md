@@ -1,6 +1,6 @@
 # <img src="scripts/icon/SessionMonitor.png" width="40" height="40" alt=""> SessionMonitor
 
-[简体中文](README.zh-CN.md)
+[简体中文](README.zh-CN.md) · [Project website](https://haoyang-98.github.io/session-monitor/) · [38-second demo](https://haoyang-98.github.io/session-monitor/#film)
 
 SessionMonitor is a Windows desktop island for monitoring Codex sessions on Linux servers over SSH. Expand it to see the sessions you selected, their states, and quota reset times. The compact view shows status rings and battery rings when Windows reports a mouse or keyboard battery.
 

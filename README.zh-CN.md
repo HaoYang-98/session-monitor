@@ -1,6 +1,6 @@
 # <img src="scripts/icon/SessionMonitor.png" width="40" height="40" alt=""> SessionMonitor
 
-[English](README.md)
+[English](README.md) · [项目官网](https://haoyang-98.github.io/session-monitor/) · [38 秒产品演示](https://haoyang-98.github.io/session-monitor/#film)
 
 SessionMonitor 是一个 Windows 桌面灵动岛，通过 SSH 查看多台 Linux 服务器上的 Codex 会话。收起时用圆环看状态，展开后可以查看选中的会话、等待回复提醒和额度重置时间。Windows 能识别的鼠标和键盘电量也可用圆环显示。
 
