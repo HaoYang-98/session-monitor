@@ -1,0 +1,304 @@
+const $ = sel => document.querySelector(sel)
+const all = sel => [...document.querySelectorAll(sel)]
+const labels = all('[data-en]')
+labels.forEach(el => el.dataset.zh = el.textContent)
+let en = false
+try { en = localStorage.getItem('sm-lang') === 'en' } catch {}
+const tr = (zh, english) => en ? english : zh
+const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
+
+function ring(pair, mouse=79, keyboard=62) {
+  const track = '#303745'
+  function circle(r,value) {
+    return '<circle cx="50" cy="50" r="'+r+'" stroke="'+track+'" /><circle transform="rotate(-90 50 50)" cx="50" cy="50" r="'+r+'" pathLength="100" stroke="var(--green)" stroke-dasharray="'+value+' 100" class="stroke" />'
+  }
+  function half(d,value) {
+    const color = value<11?'#ef7167':value<25?'var(--amber)':'var(--green)'
+    return '<path d="'+d+'" stroke="'+track+'"/><path d="'+d+'" stroke="'+color+'" pathLength="100" stroke-dasharray="'+value+' 100" opacity="'+(value>0?1:0)+'" class="stroke" />'
+  }
+  const device = half('M7 40 A44 44 0 0 1 93 40',mouse) + half('M7 60 A44 44 0 0 0 93 60',keyboard) +
+    '<g stroke="currentColor" stroke-width="2.9"><rect x="41.5" y="21" width="17" height="24" rx="8.5"/><path d="M50 27v5"/><rect x="34" y="56" width="32" height="20" rx="3"/><path d="M40 62h20m-20 4.5h20" stroke-dasharray=".35 4.55"/><path d="M44 71h12"/></g>'
+  const quota = circle(44,78) + circle(29.5,62) + '<use href="#bot" x="34" y="34" width="32" height="32" stroke="none"/>'
+  return '<svg aria-hidden="true" viewBox="0 0 100 100" fill="none" stroke-linecap="round" stroke-width="10.6">'+(pair?device:quota)+'</svg>'
+}
+all('.quota').forEach(el=>el.innerHTML=ring(false))
+all('.battery').forEach(el=>el.innerHTML=ring(true))
+for (const device of ['mouse','keyboard']) {
+  $('#'+device).oninput=()=>{
+    const slider = $('#'+device)
+    const arc = all('.battery.big .stroke')[device==='mouse'?0:1]
+    arc.style.animation='none'
+    arc.setAttribute('stroke-dasharray',slider.value+' 100')
+    arc.style.stroke=slider.value<11?'#ef7167':slider.value<25?'var(--amber)':'var(--green)'
+    arc.style.opacity=slider.value>0?1:0
+  }
+}
+const tabs = all('.tabs button')
+function selectTab(index) {
+  tabs.forEach((tab,i)=>{
+    tab.setAttribute('aria-selected',String(index===i))
+    tab.tabIndex=index===i?0:-1
+    $('#'+tab.getAttribute('aria-controls')).hidden=index!==i
+  })
+}
+tabs.forEach((tab,i)=>{
+  tab.onclick=()=>selectTab(i)
+  tab.onkeydown=event=>{
+    const n=({ArrowRight:(i+1)%4,ArrowLeft:(i+3)%4,Home:0,End:3})[event.key]
+    if (n===undefined) return
+    event.preventDefault()
+    selectTab(n)
+    tabs[n].focus()
+  }
+})
+selectTab(0)
+$('#island').onclick=()=>{
+  selectTab(0)
+  $('#features').scrollIntoView()
+  tabs[0].focus({preventScroll:true})
+}
+function buildSessions(){
+  const servers = [
+    [['api',tr('回归测试','Regression tests'),'running','14m'],['auth',tr('接口重构','API refactor'),'running','8m']],
+    [['web',tr('登录流程','Sign-in flow'),'pending','6m'],['web',tr('表单校验','Form validation'),'done','']],
+    [['docs',tr('更新文档','Update docs'),'done',''],['docs',tr('整理示例','Edit examples'),'done','']]
+  ]
+  const state={running:tr('执行中','Running'),pending:tr('待回复','Waiting'),done:tr('已完成','Done')}
+  const cards=all('.servers details')
+  $('.servers').innerHTML=servers.map((list,index)=>{
+    const open = cards[index]?.open ?? true
+    const tiles=list.map(([project,name,status,elapsed])=>
+      '<div class="task '+status+'"><span><small>'+project+' · </small>'+name+'</span><div><i></i>'+state[status]+'<b>'+elapsed+'</b></div></div>').join('')
+    return '<details '+(open?'open':'')+'><summary>0'+(index+1)+'<i></i><small>'+tr('已连接','Connected')+'</small></summary>'+tiles+'</details>'
+  }).join('')
+}
+let latest=1
+function notifications(id){
+  latest=id
+  const titles=['🟡 02 · '+tr('登录流程','Sign-in flow')+' · 17:23','✅ 01 · '+tr('回归测试','Regression tests')+' · 17:23']
+  $('.notes').innerHTML=[id,1-id].map(i=>'<div><small><b>Bark</b>'+tr('现在','now')+'</small>'+titles[i]+'</div>').join('')
+}
+$('#wait').onclick=()=>notifications(0)
+$('#complete').onclick=()=>notifications(1)
+
+function translate(){
+  const lang=en?'en':'zh'
+  document.documentElement.lang=en?'en':'zh-CN'
+  document.title=tr('SessionMonitor · Windows 上的 Codex 会话监控','SessionMonitor · Codex sessions on Windows')
+  for (const node of labels) node.textContent=node.dataset[lang]
+  $('.lang span').textContent=tr('EN','中文')
+  $('.lang').ariaLabel=tr('Switch to English','切换为中文')
+  $('#island').ariaLabel=tr('展开灵动岛，体验远程会话','Expand the island to explore sessions')
+  $('nav').ariaLabel=tr('主导航','Site navigation')
+  $('#guide').href='https://github.com/HaoYang-98/session-monitor/blob/main/README'+tr('.zh-CN','')+'.md'
+  buildSessions()
+  notifications(latest)
+  const choices=$('.choices')
+  choices.replaceChildren()
+  all('#downloads a').forEach((link,i)=>{
+    const option=link.cloneNode(true)
+    const hint=document.createElement('small')
+    hint.textContent=i?tr('解压后运行 SessionMonitor.exe','Extract and run SessionMonitor.exe'):tr('运行安装程序，按提示安装','Run the installer and follow the steps')
+    option.querySelector('span').append(hint)
+    choices.append(option)
+  })
+}
+translate()
+$('.lang').onclick=()=>{
+  en=!en
+  translate()
+  if(captions) captions.mode=en?'showing':'disabled'
+  try{localStorage.setItem('sm-lang',en?'en':'zh')}catch{}
+}
+let reset
+$('#copy').onclick=async()=>{
+  clearTimeout(reset)
+  const cmd=$('code')
+  try{
+    await navigator.clipboard.writeText(cmd.textContent)
+    $('#copy').textContent=tr('已复制','Copied')
+  }catch{
+    const sel=getSelection(),range=document.createRange()
+    range.selectNodeContents(cmd)
+    sel.removeAllRanges()
+    sel.addRange(range)
+    $('#copy').textContent=document.execCommand('copy')?tr('已复制','Copied'):tr('已选中','Selected')
+  }
+  reset=setTimeout(()=>$('#copy').textContent=tr('复制','Copy'),1700)
+}
+
+const player=$('video')
+const chapters=all('.chapters button')
+const cues=[
+  [0,3.8,'Which Codex session needs your reply?'],
+  [4,7.9,'Monitor Codex across Linux servers over SSH.'],
+  [8,11.24,'Expand the island for a view of all your servers.'],
+  [11.25,13.9,'The sign-in flow on server 02 needs a reply.'],
+  [14,16.4,'Check your five-hour and weekly Codex limits.'],
+  [16.4,18.94,'The next reset is in 2 hours and 14 minutes.'],
+  [19,21.08,'Get Bark alerts on your iPhone, wherever you are.'],
+  [21.09,24.46,'Waiting for input · Server 02 · Sign-in flow'],
+  [24.47,27.92,'Complete · Server 01 · Regression tests'],
+  [28,31.92,'Mouse above, keyboard below. Available when Windows reports battery levels.'],
+  [32,37.55,'SessionMonitor for Windows · Installer and portable ZIP on GitHub']
+]
+const captions=window.VTTCue && player.addTextTrack('subtitles','English','en')
+if(captions) {
+  for(const [start,end,text] of cues) captions.addCue(new VTTCue(start,end,text))
+  captions.mode=en?'showing':'disabled'
+}
+
+// The browser's own controls remain available even when autoplay is blocked.
+const dataSaver=navigator.connection?.saveData
+let onScreen=false
+let held=false
+let pagePauses=0
+let playTimer
+let allowAuto=!reduceMotion.matches && !dataSaver
+player.muted=true
+function tryPlay() {
+  player.play().catch(error=>{
+    // A fast scroll can abort a pending play request. A policy refusal needs a gesture.
+    if(error.name==='NotAllowedError') held=true
+  })
+}
+function syncPlayer() {
+  const rect=player.getBoundingClientRect()
+  const top=header.getBoundingClientRect().bottom
+  const visible=Math.min(innerHeight,rect.bottom)-Math.max(top,rect.top)
+  const ratio=visible/Math.max(1,Math.min(rect.height,innerHeight-top))
+  const expanded=document.fullscreenElement===player || player.webkitDisplayingFullscreen ||
+    document.pictureInPictureElement===player
+  const shouldPlay=!document.hidden && !$('#choice').open && (expanded || ratio>=(onScreen ? .22 : .55))
+
+  if(!dataSaver && player.preload==='none' && rect.top<=innerHeight && rect.bottom>0) {
+    player.preload=allowAuto?'auto':'metadata'
+  }
+  if(shouldPlay===onScreen) return
+  onScreen=shouldPlay
+  clearTimeout(playTimer)
+  if(!onScreen) {
+    jumpId++
+    if(!player.paused){
+      pagePauses++
+      player.pause()
+    }
+  }else if(allowAuto && !held && player.paused) {
+    // Don't start while the visitor is just passing through via an anchor link.
+    playTimer=setTimeout(tryPlay,170)
+  }
+}
+player.addEventListener('play',()=>{
+  clearTimeout(playTimer)
+  held=false
+  allowAuto=true
+})
+player.addEventListener('pause',()=>{
+  if(pagePauses) pagePauses--
+  else if(!document.hidden && !player.ended) held=true
+})
+for(const event of ['visibilitychange','fullscreenchange']) document.addEventListener(event,syncPlayer)
+for(const event of ['webkitbeginfullscreen','webkitendfullscreen','enterpictureinpicture','leavepictureinpicture']) player.addEventListener(event,syncPlayer)
+window.addEventListener('pageshow',syncPlayer)
+reduceMotion.addEventListener('change',()=>{
+  allowAuto=!reduceMotion.matches && !dataSaver
+  if(!allowAuto) {
+    clearTimeout(playTimer)
+    if(!player.paused)player.pause()
+  }
+})
+const starts=chapters.map(button=>Number(button.dataset.at))
+function chapterProgress(){
+  const time=player.currentTime
+  chapters.forEach((button,index)=>{
+    const start=starts[index]
+    const end=starts[index+1] ?? (player.duration || 38)
+    const ratio=Math.min(1,Math.max(0,(time-start)/(end-start)))
+    button.style.setProperty('--fill',(ratio*100).toFixed(2)+'%')
+    if(time>=start && time<end) button.setAttribute('aria-current','true')
+    else button.removeAttribute('aria-current')
+  })
+}
+for (const event of ['timeupdate','seeking','loadedmetadata']) player.addEventListener(event,chapterProgress)
+// Some static file servers return the entire MP4 without HTTP byte ranges.
+// Only on a chapter jump, use an in-memory copy if native seeking is unavailable.
+let localVideo
+let jumpId=0
+async function jumpTo(seconds) {
+  const id=++jumpId
+  const ranges=player.seekable
+  if (player.readyState>=1 && (!ranges.length || ranges.end(ranges.length-1)===0) &&
+      /^https?:/.test(player.currentSrc)) {
+    try {
+      localVideo??=fetch(player.currentSrc).then(response=>{
+        if(!response.ok) throw new Error('Video unavailable')
+        return response.blob()
+      }).then(blob=>URL.createObjectURL(blob))
+      const url=await localVideo
+      if(id!==jumpId) return
+      player.src=url
+    } catch {
+      localVideo=null
+    }
+  }
+  if(id!==jumpId) return
+  player.currentTime=seconds
+  tryPlay()
+}
+chapters.forEach((button,i)=>{
+  button.onclick=()=>{
+    const rect=player.getBoundingClientRect()
+    if(rect.top<header.offsetHeight-1 || rect.bottom>innerHeight) $('#film').scrollIntoView({block:'start'})
+    jumpTo(starts[i])
+  }
+})
+$('#get').onclick=()=>{
+  $('#choice').showModal()
+  syncPlayer()
+}
+$('#choice').onclose=syncPlayer
+all('dialog').forEach(el=>{
+  el.querySelector('.close').onclick=()=>el.close()
+  el.onclick=e=>{
+    if (e.target!==el) return
+    const r=el.getBoundingClientRect()
+    if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) el.close()
+  }
+})
+
+const header=$('header')
+function menu(open){
+  header.classList.toggle('open',open)
+  $('.menu').setAttribute('aria-expanded',String(open))
+}
+$('.menu').onclick=()=>menu(!header.classList.contains('open'))
+all('nav a,.brand').forEach(el=>el.addEventListener('click',()=>menu(false)))
+document.addEventListener('click',e=>{if(!header.contains(e.target))menu(false)})
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&header.classList.contains('open')){menu(false);$('.menu').focus()}})
+
+for(let i=0;i<74;i++){
+  const star=document.createElement('i')
+  star.style.cssText='left:'+Math.random()*100+'%;top:'+Math.random()*57+'%;animation-delay:-'+Math.random()*9+'s;scale:'+(Math.random()*.64+.36)
+  $('#stars').append(star)
+}
+const sections=all('main>section'),links=all('nav a')
+const planet=$('.orbit')
+let frame
+function position(){
+  const y=window.scrollY
+  header.classList.toggle('solid',y>36)
+  let index=0
+  sections.forEach((s,i)=>{if(s.getBoundingClientRect().top<=innerHeight*.4)index=i})
+  if (y+innerHeight>=document.documentElement.scrollHeight-4)index=links.length-1
+  links.forEach((link,i)=>{
+    link.classList.toggle('current',index===i)
+    if(index===i)link.setAttribute('aria-current','location')
+    else link.removeAttribute('aria-current')
+  })
+  if(!reduceMotion.matches)planet.style.transform='translateY('+Math.min(y*.14,140)+'px)'
+  syncPlayer()
+  frame=null
+}
+position()
+for(const k of ['scroll','resize'])addEventListener(k,()=>{if(!frame)frame=requestAnimationFrame(position)},{passive:true})
+

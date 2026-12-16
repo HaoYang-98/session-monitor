@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SessionMonitor · Windows 上的 Codex 会话监控</title>
+<meta name="theme-color" content="#020309">
+<meta name="description" content="在 Windows 灵动岛上，通过 SSH 监控多台 Linux 服务器的 Codex 会话，查看剩余额度和重置时间，用 Bark 接收 iPhone 推送。">
+<meta property="og:title" content="SessionMonitor">
+<meta property="og:description" content="多台服务器的 Codex 会话，一眼看全。">
+<meta property="og:image" content="assets/cover.webp">
+<link rel="icon" href="assets/mark.png">
+<link rel="preload" as="font" href="assets/geist.woff2" type="font/woff2" crossorigin>
+<link rel="preload" as="image" href="assets/horizon.webp">
+<link rel="stylesheet" href="site.css">
+<script defer src="site.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+  <symbol id="windows" viewBox="0 0 24 24"><path fill="currentColor" d="M2 2h9v9H2zm11 0h9v9h-9zM2 13h9v9H2zm11 0h9v9h-9z"/></symbol>
+  <symbol id="git" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .9a11.4 11.4 0 0 0-3.6 22.2c.57.1.78-.25.78-.55v-2.16c-3.18.69-3.85-1.36-3.85-1.36-.52-1.32-1.27-1.67-1.27-1.67-1.04-.71.08-.7.08-.7 1.16.08 1.76 1.18 1.76 1.18 1.02 1.75 2.68 1.25 3.33.95.11-.74.4-1.25.73-1.53-2.54-.29-5.21-1.27-5.21-5.64 0-1.25.45-2.27 1.18-3.07-.12-.29-.51-1.45.12-3.03 0 0 .96-.31 3.14 1.17A10.8 10.8 0 0 1 12 6.31c.97 0 1.94.13 2.86.38 2.18-1.48 3.14-1.17 3.14-1.17.63 1.58.24 2.74.12 3.03.74.8 1.18 1.82 1.18 3.07 0 4.38-2.68 5.34-5.22 5.63.41.36.77 1.05.77 2.12v3.2c0 .3.21.66.79.54A11.4 11.4 0 0 0 12 .9Z"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.55"><circle cx="12" cy="12" r="9.6"/><ellipse cx="12" cy="12" rx="4.4" ry="9.6"/><path d="M2.5 12h19"/></g></symbol>
+  <symbol id="box" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-linejoin="round" stroke-width="1.7"><path d="m12 2 9 5v10l-9 5-9-5V7Zm0 20V12L3 7m9 5 9-5M7.5 4.5l9 5"/></g></symbol>
+  <symbol id="cross" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.7"/></symbol>
+  <symbol id="bot" viewBox="180 180 356 356"><path fill="currentColor" d="M508.749 317.399C516.777 287.314 508.991 253.884 485.389 230.282C461.788 206.681 428.36 198.895 398.273 206.923C376.231 184.928 343.39 174.956 311.148 183.596C278.906 192.234 255.45 217.292 247.36 247.361C217.291 255.451 192.233 278.91 183.595 311.149C174.957 343.391 184.927 376.232 206.924 398.274C198.896 428.359 206.683 461.789 230.284 485.391C253.885 508.992 287.313 516.779 317.401 508.75C339.442 530.745 372.286 540.717 404.525 532.079C436.767 523.441 460.223 498.384 468.313 468.315C498.383 460.224 523.44 436.766 532.078 404.526C540.716 372.285 530.747 339.443 508.749 317.402V317.399ZM470.899 244.776C486.892 260.77 493.488 282.601 490.687 303.412L415.577 260.046C412.411 258.218 408.509 258.218 405.345 260.046L317.401 310.82V277.526C317.401 275.191 318.652 273.005 320.676 271.837L387.644 233.174C414.178 218.353 448.346 222.223 470.901 244.776H470.899ZM357.837 311.144L398.275 334.491V381.185L357.837 404.532L317.398 381.185V334.491L357.837 311.144ZM264.776 269.693C265.207 239.305 285.644 211.649 316.453 203.393C338.3 197.54 360.505 202.744 377.127 215.573L302.014 258.937C298.848 260.764 296.898 264.144 296.898 267.798V369.346L268.065 352.699C266.043 351.531 264.776 349.353 264.776 347.017V269.691V269.693ZM203.391 316.454C209.244 294.608 224.854 277.978 244.276 269.999V356.73C244.276 360.384 246.226 363.763 249.392 365.591L337.337 416.365L308.503 433.013C306.481 434.181 303.961 434.188 301.939 433.02L234.971 394.357C208.868 378.789 195.138 347.261 203.391 316.454ZM244.775 470.9C228.781 454.906 222.186 433.075 224.986 412.264L300.096 455.63C303.263 457.457 307.164 457.457 310.328 455.63L398.273 404.856V438.149C398.273 440.485 397.022 442.671 394.997 443.839L328.029 482.502C301.495 497.322 267.327 493.452 244.772 470.9H244.775ZM450.897 445.982C450.466 476.371 430.029 504.027 399.22 512.283C377.373 518.136 355.168 512.932 338.547 500.102L413.659 456.738C416.826 454.911 418.775 451.532 418.775 447.877V346.329L447.609 362.977C449.631 364.145 450.897 366.323 450.897 368.659V445.985V445.982ZM512.282 399.221C506.429 421.068 490.819 437.697 471.397 445.676V358.946C471.397 355.292 469.448 351.912 466.281 350.085L378.336 299.311L407.17 282.663C409.192 281.495 411.712 281.487 413.734 282.655L480.702 321.318C506.805 336.887 520.536 368.415 512.282 399.221Z"/></symbol>
+</svg>
+<header>
+  <div class="bar">
+    <a class="brand" href="#top"><img src="assets/mark.png" width="35" height="35" alt="">SessionMonitor</a>
+    <nav id="navigation" aria-label="主导航">
+      <a href="#top" data-en="Overview">概览</a>
+      <a href="#film" data-en="Film">产品演示</a>
+      <a href="#features" data-en="Features">功能体验</a>
+      <a href="#start" data-en="Quick start">快速开始</a>
+      <a href="#download" data-en="Download">下载</a>
+    </nav>
+    <div class="tools">
+      <a class="github" href="https://github.com/HaoYang-98/session-monitor" aria-label="GitHub"><svg><use href="#git"/></svg><span>GitHub</span></a>
+      <button class="lang" aria-label="Switch to English"><svg><use href="#globe"/></svg><span>EN</span></button>
+      <button class="menu" aria-label="菜单 / Menu" aria-expanded="false" aria-controls="navigation"><i></i><i></i></button>
+    </div>
+  </div>
+</header>
+<main>
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <div class="sky" aria-hidden="true"><div class="orbit"></div><div id="stars"></div></div>
+    <div class="hero-text">
+      <h1 id="hero-title">SessionMonitor</h1>
+      <p data-en="Track Codex sessions across servers from one island on your Windows desktop.">在 Windows 灵动岛上，掌握多台服务器的 Codex 会话。</p>
+      <div class="actions">
+        <button class="btn primary" id="get" aria-haspopup="dialog"><svg><use href="#windows"/></svg><span data-en="Download for Windows">下载 Windows 版</span></button>
+      </div>
+    </div>
+    <div class="island-position">
+      <button class="island" id="island" aria-label="展开灵动岛，体验远程会话" aria-controls="features">
+        <span class="battery" aria-hidden="true"></span><span class="quota" aria-hidden="true"></span>
+        <span class="node running">01</span><span class="node pending">02</span><span class="node done">03</span>
+      </button>
+    </div>
+    <a href="#film" class="explore"><span aria-hidden="true"></span><span data-en="38-second product tour">38 秒产品演示</span></a>
+  </section>
+
+  <section class="film" id="film" aria-label="SessionMonitor · 产品演示 / Product tour">
+    <div class="cinema">
+      <video id="player" controls playsinline muted loop preload="none" poster="assets/cover.webp" src="assets/film.mp4" aria-label="SessionMonitor · 38 秒产品演示 / 38-second product tour">
+        <a href="assets/film.mp4" data-en="Open the product film">打开宣传片</a>
+      </video>
+    </div>
+    <div class="chapters" role="group" aria-label="视频章节 / Video chapters">
+      <button data-at="0" aria-current="true" aria-controls="player"><time datetime="PT0S">00:00</time><span data-en="Sessions">会话监控</span></button>
+      <button data-at="14" aria-controls="player"><time datetime="PT14S">00:14</time><span data-en="Codex quota">Codex 额度</span></button>
+      <button data-at="19" aria-controls="player"><time datetime="PT19S">00:19</time><span data-en="Bark alerts">Bark 推送</span></button>
+      <button data-at="28" aria-controls="player"><time datetime="PT28S">00:28</time><span data-en="Batteries">键鼠电量</span></button>
+    </div>
+  </section>
+
+  <section id="features" class="section">
+    <h2 data-en="What’s happening across your servers?">每个会话的进展，一眼看全。</h2>
+    <div role="tablist" aria-label="功能体验 / Features" class="tabs">
+      <button role="tab" aria-selected="true" aria-controls="sessions" id="tab-sessions" data-en="Sessions">远程会话</button>
+      <button role="tab" aria-selected="false" aria-controls="limits" id="tab-limits" data-en="Codex quota">Codex 额度</button>
+      <button role="tab" aria-selected="false" aria-controls="bark" id="tab-bark" data-en="Bark alerts">Bark 推送</button>
+      <button role="tab" aria-selected="false" aria-controls="devices" id="tab-devices" data-en="Batteries">键鼠电量</button>
+    </div>
+    <div class="showcase">
+      <div class="panel" role="tabpanel" id="sessions" aria-labelledby="tab-sessions">
+        <p class="summary" data-en="Connect to Linux over SSH and choose the sessions to watch. Blue means running, yellow needs your reply, and green is done.">通过 SSH 连接 Linux 服务器，勾选要关注的会话。蓝色代表执行中，黄色等你回复，绿色表示已完成。</p>
+        <div class="dashboard">
+          <div class="dash-head"><strong data-en="Remote sessions">远程会话</strong><span data-en="3 servers · 6 sessions">3 台服务器 · 已选 6 个会话</span><small data-en="Interactive demo">交互示例</small></div>
+          <div class="servers"></div>
+          <div class="dash-foot"><span data-en="Selected sessions only">仅显示已选会话</span><span><span data-en="Quota reset">额度重置</span> <b>02h 14m</b></span></div>
+        </div>
+      </div>
+      <div class="panel" role="tabpanel" hidden id="limits" aria-labelledby="tab-limits">
+        <p class="summary" data-en="Choose a server as your quota source. Two rings show your remaining limits. Expand the island for the next reset time.">选择一台服务器作为额度来源。双环显示剩余额度，展开灵动岛就能看到下次重置时间。</p>
+        <div class="split">
+          <span class="quota big" aria-hidden="true"></span>
+          <div class="limit-stats"><small data-en="Codex · Example">Codex · 示例数据</small>
+            <div><span data-en="5-hour window">5 小时剩余</span><b>78%</b></div>
+            <div><span data-en="Weekly window">每周剩余</span><b>62%</b></div>
+            <div><span data-en="Next reset">下次重置</span><b>02h 14m</b></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel" role="tabpanel" hidden id="bark" aria-labelledby="tab-bark">
+        <p class="summary" data-en="When Codex needs your input or finishes a task, get a desktop alert or a Bark notification on your iPhone.">当 Codex 等你回复或完成任务时，你可以在桌面收到提醒，也可以通过 Bark 推送到 iPhone。</p>
+        <div class="split">
+          <div class="phone" aria-label="Bark 推送示例 / Sample notifications"><div class="sensor"></div><b>17:23</b><div class="notes" aria-live="polite"></div></div>
+          <div class="sim"><h3 data-en="Away from your desk?">离开电脑，也能收到提醒。</h3>
+            <p data-en="Try a notification here. This demo stays in your browser.">试试这两种提醒，消息只在网页中演示。</p>
+            <div class="actions"><button class="btn secondary" id="wait"><i class="pending"></i><span data-en="Needs input">等待回复</span></button><button class="btn secondary" id="complete"><i class="done"></i><span data-en="Done">任务完成</span></button></div>
+          </div>
+        </div>
+      </div>
+      <div class="panel" role="tabpanel" hidden id="devices" aria-labelledby="tab-devices">
+        <p class="summary" data-en="The upper arc shows your mouse and the lower one your keyboard. If Windows reports only one battery, that device gets the full ring.">上半环是鼠标，下半环是键盘。Windows 只能读取一种设备的电量时，就为它显示一个完整圆环。</p>
+        <div class="split"><span class="battery big" aria-hidden="true"></span><div class="controls">
+          <small data-en="Try different battery levels">拖动滑块，体验电量变化</small>
+          <label><span data-en="Mouse">鼠标</span><input id="mouse" type="range" min="0" max="100" value="79"></label>
+          <label><span data-en="Keyboard">键盘</span><input id="keyboard" type="range" min="0" max="100" value="62"></label>
+        </div></div>
+      </div>
+    </div>
+  </section>
+  <section id="start" class="section guide">
+    <div><h2 data-en="Quick start">快速开始</h2>
+      <p data-en="All you need is a Windows PC and SSH access to the Linux host where Codex runs.">准备一台 Windows 电脑，以及运行 Codex 的 Linux 服务器的 SSH 登录信息。</p>
+      <a class="text-link" href="https://github.com/HaoYang-98/session-monitor/blob/main/README.zh-CN.md" id="guide" data-en="Read the setup guide">查看使用文档</a>
+    </div>
+    <div class="steps">
+      <details open><summary data-en="Connect to your Linux server">连接 Linux 服务器</summary>
+        <p data-en="Open Manage sessions, then Server connections. Sign in with the Linux account that runs Codex. Verify the host fingerprint and choose Install/start collector.">在「管理会话」的「服务器连接」中，填写运行 Codex 的 Linux 账号和 SSH 信息。核对主机指纹，再点击「安装/启动采集端」。</p>
+        <p data-en="The collector needs Python 3.10 or later. Run this on the server to check the version and path.">采集端需要 Python 3.10 或更高版本。在服务器执行下面的命令，查看版本和路径。</p>
+        <div class="command"><code>python3 -c 'import sys; print(sys.version.split()[0], sys.executable)'</code><button id="copy" data-en="Copy">复制</button></div>
+      </details>
+      <details><summary data-en="Choose sessions and a quota source">选择会话和额度来源</summary>
+        <p data-en="Select sessions in the session list. Under Display &amp; notifications, choose a Linux host signed into Codex CLI with ChatGPT. If that host needs an HTTP proxy, enter the IP and port, test quota access, then apply.">在「会话列表」勾选会话。在「显示与通知」中，选择已通过 ChatGPT 登录 Codex CLI 的 Linux 服务器作为额度来源。若这台服务器需要 HTTP 代理，可以填写 IP 和端口，测试额度读取后应用选择。</p>
+      </details>
+      <details><summary data-en="Set up desktop and Bark alerts">设置桌面提醒和 Bark 推送</summary>
+        <p data-en="In Display &amp; notifications, turn on alerts for completion or waiting for input. For iPhone alerts, enter your personal Bark push URL in the app and send a test. Keep the URL private.">在「显示与通知」开启任务完成或等待回复提醒。想在 iPhone 接收通知时，把 Bark 的个人推送地址填到电脑上的 SessionMonitor 中，发送测试通知。请妥善保管推送地址。</p>
+      </details>
+    </div>
+  </section>
+  <section class="install section" id="download">
+    <img src="assets/mark.png" width="88" height="88" alt="">
+    <h2 data-en="Get SessionMonitor">下载 SessionMonitor</h2>
+    <p data-en="Windows 10 (2004 or later) and Windows 11 · x64">Windows 10（2004 及以上）或 Windows 11 · x64</p>
+    <div class="actions" id="downloads">
+      <a class="btn primary" href="https://github.com/HaoYang-98/session-monitor/releases/download/v0.1.5/SessionMonitor-0.1.5-Setup.exe"><svg><use href="#windows"/></svg><span data-en="Installer · EXE">安装版 EXE</span></a>
+      <a class="btn secondary" href="https://github.com/HaoYang-98/session-monitor/releases/download/v0.1.5/SessionMonitor-0.1.5-Portable-x64.zip"><svg><use href="#box"/></svg><span data-en="Portable · ZIP">免安装版 ZIP</span></a>
+    </div>
+    <a class="release" href="https://github.com/HaoYang-98/session-monitor/releases/tag/v0.1.5" data-en="v0.1.5 · Release notes">v0.1.5 · 版本说明</a>
+  </section>
+</main>
+<footer>
+  <span>SessionMonitor &nbsp;·&nbsp; <a href="https://github.com/HaoYang-98/session-monitor/blob/main/LICENSE">Apache-2.0</a></span>
+  <span><span data-en="Based on">基于</span> <a href="https://github.com/MoFeng2223/BrimDeck">BrimDeck</a></span>
+  <a href="https://github.com/HaoYang-98/session-monitor/issues" data-en="Report an issue">问题与建议</a>
+</footer>
+<dialog id="choice" aria-labelledby="choose-title">
+  <button class="close" aria-label="关闭 / Close" autofocus><svg><use href="#cross"/></svg></button>
+  <img src="assets/mark.png" width="64" height="64" alt="">
+  <h3 id="choose-title" data-en="Download SessionMonitor">下载 SessionMonitor</h3>
+  <p>v0.1.5 &nbsp; · &nbsp; Windows 10 (2004+) / 11 &nbsp; · &nbsp; x64</p>
+  <div class="choices"></div>
+  <a class="release" href="https://github.com/HaoYang-98/session-monitor/releases" data-en="All releases">全部版本</a>
+</dialog>
+</body>
+</html>
