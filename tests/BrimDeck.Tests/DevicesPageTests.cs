@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Text.Json;
 using BrimDeck.Core;
 
@@ -66,6 +67,8 @@ static class DevicesPageTests
             && back.LastPage == DeckPage.Devices && back.DefaultPage == DefaultDeckPage.Devices);
         check("Devices settings: the page is saved as number 4, its opening choice as 5 (3 and 4 are kept free for a page in review)",
             (int)DeckPage.Devices == 4 && (int)DefaultDeckPage.Devices == 5 && DeckPages.Opening(DefaultDeckPage.Devices) == DeckPage.Devices);
+        check("Device figures: the remote island always uses rings, including with a saved figures preference",
+            defaults.ShowsDeviceFigures && !new DeckSettings { DeviceFigures = true, RemoteCompactOnly = true }.ShowsDeviceFigures);
         var sized = new DeckSettings();
         DeckPages.SetSize(sized, DeckPage.Devices, 600, 250);
         check("Devices settings: a drag sizes the devices page alone", DeckPages.Size(sized, DeckPage.Devices) == (600, 250) && sized.Width == new DeckSettings().Width);
@@ -74,7 +77,7 @@ static class DevicesPageTests
         var older = SettingsMigrations.Read("""{"AppVersion":"1.2.2","MonitorPage":true,"PanelScale":150,"PageOrder":[2,0,1]}""");
         check("Devices settings: a file from before the page reads with the page's defaults, in its default place",
             older.DevicesPage && older.DevicesWidth == 460 && older.DevicesHeight == 200 && older.DeviceChoices.Count == 0 && older.DeviceLowPercent == Devices.DefaultLowPercent
-            && older.PageOrder.SequenceEqual([DeckPage.Monitor, DeckPage.Usage, DeckPage.Music, DeckPage.Clipboard, DeckPage.Devices]) && older.PanelScale == 150);
+            && older.PageOrder.SequenceEqual([DeckPage.Monitor, DeckPage.Usage, DeckPage.Music, DeckPage.Clipboard, DeckPage.Devices, DeckPage.RemoteCodex]) && older.PanelScale == 150);
         // 1.3.0: a device switched off was off on the page and in the collapsed row; the battery reading among the system readings
         // becomes the devices' own part where the readings showed it; getting low was ten points above low.
         var hidden = SettingsMigrations.Read("""
@@ -97,6 +100,25 @@ static class DevicesPageTests
         check("Device lists: the page leaves out the devices switched off for it", DeviceLists.Expanded(all, [new() { Key = "a", Expanded = false }]).Select(d => d.Key).SequenceEqual(["b", "c", "d"]));
         check("Device lists: the collapsed row leaves out its own switched off, in the list's order",
             DeviceLists.Collapsed(all, choices).Select(d => d.Key).SequenceEqual(["c", "a", "d"]));
+        IReadOnlyList<DeviceBattery> remoteDevices =
+        [
+            Device("mouse", "Mouse", 81), Device("keyboard", "Keyboard", 0, DeviceKind.Keyboard),
+            Device("missing", "Sleeping keyboard", null, DeviceKind.Keyboard), Device("buds", "Earbuds", 55, DeviceKind.Earbuds),
+            Device("disabled", "Hidden mouse", 100)
+        ];
+        check("Remote devices: only enabled mice and keyboards with measured charges occupy space",
+            DeviceLists.Collapsed(remoteDevices, [new() { Key = "disabled", Collapsed = false }], keyboardAndMouseOnly: true)
+                .Select(device => device.Key).SequenceEqual(["mouse", "keyboard"]));
+        check("Remote battery rings: a mouse sits above a keyboard even when the keyboard comes first",
+            DeviceLists.BatteryRings([DeviceKind.Keyboard, DeviceKind.Mouse], true).SequenceEqual([(1, (int?)0)]));
+        check("Remote battery rings: a lone device gets a full ring and an empty list has none",
+            DeviceLists.BatteryRings([DeviceKind.Mouse], true).SequenceEqual([(0, (int?)null)])
+            && DeviceLists.BatteryRings([DeviceKind.Keyboard], true).SequenceEqual([(0, (int?)null)])
+            && DeviceLists.BatteryRings([], true).Count == 0);
+        check("Remote battery rings: additional pairs and unpaired devices follow configured order",
+            DeviceLists.BatteryRings([DeviceKind.Keyboard, DeviceKind.Mouse, DeviceKind.Keyboard, DeviceKind.Keyboard, DeviceKind.Mouse], true)
+                .SequenceEqual([(1, (int?)0), (4, (int?)2), (3, (int?)null)])
+            && DeviceLists.BatteryRings([DeviceKind.Mouse, DeviceKind.Keyboard], false).SequenceEqual([(0, (int?)null), (1, (int?)null)]));
         var remembered = DeviceLists.Remember(all, choices, ["d", "a"]);
         check("Device lists: remembering keeps every device and every one not connected, in the new order, with their current names",
             remembered.Select(c => c.Key).SequenceEqual(["d", "a", "c", "b", "gone"]) && remembered[3] is { Name: "B", Label: "Mine", Collapsed: false }

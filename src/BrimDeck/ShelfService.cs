@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Collections.Specialized;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -181,7 +182,7 @@ internal sealed class ShelfService : IDisposable
     // Browsers and Electron applications (Claude, chat clients) take a dropped picture only as a file, not as picture data, so a
     // picture dragged out is also written, unencrypted, to a file of its own under the temporary folder. Files older than ten
     // minutes are cleared at each drag and the folder at exit.
-    private static string DragFolder => Path.Combine(Path.GetTempPath(), "BrimDeck", "Drag");
+    private static string DragFolder => Path.Combine(Path.GetTempPath(), "SessionMonitor", "Drag");
     public string? PictureFile(ClipEntry entry)
     {
         if (entry.Kind != ClipKind.Image || PictureBytes(entry.Id) is not { } png) return null;

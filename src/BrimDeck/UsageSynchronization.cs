@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Windows;
 using BrimDeck.Core;
 using System.Windows.Automation;
@@ -39,6 +40,7 @@ public partial class MainWindow
     // automatic sync off, so the request shows. A read already under way counts as the one asked for.
     internal void SyncNow()
     {
+        if (Settings.RemoteCompactOnly) { _ = Lead.RefreshRemoteCodexAsync(); return; }
         Lead._syncAsked = true;
         foreach (var deck in _app.Decks) deck.RenderSyncButton();
         _ = RefreshAsync(queueIfBusy: false);

@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.IO;
 using System.Windows.Threading;
 using BrimDeck.Core;
@@ -6,7 +7,7 @@ using Windows.Devices.Enumeration;
 namespace BrimDeck.Native;
 
 // The batteries that only the devices' own protocols tell, over HID: Logitech receivers and cables (HID++), Razer mice and
-// keyboards, the 2.4 GHz mice and keyboards of ATK, VXE, VGN, Pulsar, MCHOSE, Endgame Gear, VAXEE, Inphic, AJAZZ, WLmouse,
+// keyboards, the 2.4 GHz mice and keyboards of ATK, VXE, Pulsar, MCHOSE, Endgame Gear, VAXEE, Inphic, AJAZZ, WLmouse,
 // G-Wolves, LAMZU, Ninjutso, LINGBAO, NZXT, CHERRY and HECATE (those whose vendor and product are known), ASUS ROG mice,
 // keyboards and headsets (the ROG Omni receiver's paired devices too), SteelSeries mice, Rapoo's first generation, SteelSeries,
 // HyperX and MCHOSE headsets, Corsair's receivers (CorsairReader), the receivers that send their battery unasked (Attack Shark,
@@ -342,11 +343,16 @@ internal sealed class HidBatteries(Dispatcher dispatcher, Action<DeviceSource, I
                 // A Bluetooth collection no reader here speaks to is not opened at all (its level comes from Windows). One that
                 // is has its name and serial read as on USB: the serial keeps two pads of one model apart (a classic Bluetooth
                 // path carries no address).
+                var ids = Hid.Ids(path);
                 bool bluetooth = Hid.IsBluetooth(path);
-                if (bluetooth && !Spoken(Hid.Ids(path))) continue;
+                if (Dongles.IsSharedKeyboardReceiver(ids) || bluetooth && !Spoken(ids)) continue;
                 // A collection that could not be opened (its driver still starting) is tried again next time.
                 info = Hid.Query(path, batteries: !bluetooth);
-                if (info is not null) _infos[path] = info;
+                if (info is not null)
+                {
+                    if (Dongles.IsSharedKeyboardReceiver((info.Vendor, info.Product))) continue;
+                    _infos[path] = info;
+                }
             }
             if (info is not null) infos.Add(info);
         }
@@ -627,7 +633,6 @@ internal sealed class HidBatteries(Dispatcher dispatcher, Action<DeviceSource, I
         {
             Dongles.Protocol.BitMouse => BitMouse,
             Dongles.Protocol.Compx => Compx,
-            Dongles.Protocol.Vgn => Vgn,
             Dongles.Protocol.Endgame => Endgame,
             Dongles.Protocol.Vaxee => Vaxee,
             Dongles.Protocol.Inphic => Inphic,
@@ -687,15 +692,6 @@ internal sealed class HidBatteries(Dispatcher dispatcher, Action<DeviceSource, I
         if (read is not BatteryRead battery) return [];
         claimed.Add(info.Path);
         return [Mouse("compx", info, "VXE", battery)];
-    }
-
-    private static IEnumerable<DeviceBattery> Vgn(HidInfo info, HashSet<string> claimed)
-    {
-        using var device = new HidDevice(info);
-        var read = Hid.Transact<object>([device], () => device.Write(Dongles.VgnRequest()), r => Dongles.VgnBattery(r) is { } b ? b : null, 500);
-        if (read is not BatteryRead battery) return [];
-        claimed.Add(info.Path);
-        return [Mouse("vgn", info, "VGN", battery, DeviceKind.Keyboard)];
     }
 
     // The feature-report brands: set the request, wait, get the reply.

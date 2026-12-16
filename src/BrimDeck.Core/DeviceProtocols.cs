@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 namespace BrimDeck.Core;
 
 // The vendor protocols the devices page reads batteries with, as bytes in and readings out: building each request and parsing
@@ -278,11 +279,9 @@ public static class Dongles
     public static BatteryRead? CompxBattery(byte[] reply)
         => reply.Length >= 8 && reply[0] == 0x08 && reply[1] == 0x04 && reply[6] <= 100 ? new(reply[6], reply[7] == 1) : null;
 
-    // VGN 2.4 GHz keyboards (320F:5088, usage page 0xFF1C, report 0x04, 64 bytes): command 0x1A; the reply echoes it at byte 3,
-    // the percentage at 8 and charging at 9.
-    public const int VgnVendor = 0x320F;
-    public static byte[] VgnRequest() { var frame = new byte[64]; frame[0] = 0x04; frame[3] = 0x1A; frame[4] = 0x06; return frame; }
-    public static BatteryRead? VgnBattery(byte[] reply) => reply.Length >= 10 && reply[0] == 0x04 && reply[3] == 0x1A && reply[8] <= 100 ? new(reply[8], reply[9] != 0) : null;
+    // Rainy 75, VGN and other Evision keyboards share this receiver ID. VGN's battery command is not verified
+    // across their firmware, so the battery worker skips every collection on this receiver.
+    public static bool IsSharedKeyboardReceiver((int Vendor, int Product) ids) => ids is (0x320F, 0x5088);
 
     // Endgame Gear (VID 0x3367, usage page 0xFF01, feature 0xA1): A1 B4; byte 1 is 0x01 for a reading, the percentage at 16.
     public const int EndgameVendor = 0x3367;
@@ -676,7 +675,7 @@ public static class Dongles
     // The 2.4 GHz protocols a request is sent with.
     public enum Protocol
     {
-        BitMouse, Compx, Vgn, Endgame, Vaxee, Inphic, Mchose, Ajazz, CompxFramed, F83, Nordic, MchoseRealtek, Gmouse, Lingbao, Nzxt, Cherry, Hecate,
+        BitMouse, Compx, Endgame, Vaxee, Inphic, Mchose, Ajazz, CompxFramed, F83, Nordic, MchoseRealtek, Gmouse, Lingbao, Nzxt, Cherry, Hecate,
         Asus, SteelSeries, RapooGen1
     }
 
@@ -712,7 +711,6 @@ public static class Dongles
         if (vendor == RapooVendor && RapooGen1Products.Contains(product)) return usagePage >= 0xFF00 && outputLength >= 33 ? Protocol.RapooGen1 : null;
         if (vendor == AtkVendor && usagePage == 0xFF05) return Protocol.BitMouse;
         if (CompxVerified.Contains((vendor, product, usagePage))) return Protocol.Compx;
-        if (vendor == VgnVendor && usagePage == 0xFF1C && product == 0x5088) return Protocol.Vgn;
         if (vendor == EndgameVendor && usagePage == 0xFF01) return Protocol.Endgame;
         if (vendor == VaxeeVendor && usagePage == 0xFF05) return Protocol.Vaxee;
         if (vendor == InphicVendor && product is 0x5B2E or 0x5B2F && featureLength >= 33) return Protocol.Inphic;

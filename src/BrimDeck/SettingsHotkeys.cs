@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -32,15 +33,18 @@ public sealed partial class SettingsWindow
         SectionTitle(Loc.T("展开与显示", "Expand and show"));
         Group([.. new[] { HotkeyKind.Hide, HotkeyKind.Expand }.Select(HotkeyRow)]);
         // Counted in the order of the page switch; a page that is not shown has no place, so its shortcut does nothing.
-        SectionTitle(Loc.T("切换页面", "Switch pages"));
-        Group([.. Enumerable.Range(0, 10).Select(place => HotkeyRow(HotkeyKind.Page1 + place))]);
+        if (!S.RemoteCompactOnly)
+        {
+            SectionTitle(Loc.T("切换页面", "Switch pages"));
+            Group([.. Enumerable.Range(0, 10).Select(place => HotkeyRow(HotkeyKind.Page1 + place))]);
+        }
         SectionTitle(Loc.T("位置与大小", "Position and size"));
         Group([.. new[] { HotkeyKind.Move, HotkeyKind.Resize }.Select(HotkeyRow)]);
         SectionTitle(Loc.T("其他", "Other"));
         Group([.. new[] { HotkeyKind.ClickThrough, HotkeyKind.OpenSettings, HotkeyKind.Refresh }.Select(HotkeyRow)]);
     }
 
-    private static string HotkeyTitle(HotkeyKind kind) => kind switch
+    private string HotkeyTitle(HotkeyKind kind) => kind switch
     {
         HotkeyKind.Hide => Loc.T("隐藏/显示刘海、胶囊或指示条", "Hide/show notch, capsule or bar"),
         HotkeyKind.Expand => Loc.T("展开/收起面板", "Expand/collapse panel"),
@@ -48,26 +52,26 @@ public sealed partial class SettingsWindow
         HotkeyKind.Move => Loc.T("移动刘海、胶囊或指示条", "Move notch, capsule or bar"),
         HotkeyKind.ClickThrough => Loc.T("开启/关闭鼠标穿透", "Mouse pass-through on/off"),
         HotkeyKind.OpenSettings => Loc.T("打开/关闭设置", "Open/close settings"),
-        HotkeyKind.Refresh => Loc.T("立即同步用量", "Sync usage now"),
+        HotkeyKind.Refresh => S.RemoteCompactOnly ? Loc.T("刷新远程会话", "Refresh remote sessions") : Loc.T("立即同步用量", "Sync usage now"),
         _ => Loc.T($"展开/收起第 {PagePlace(kind) + 1} 个页面", $"Expand/collapse page {PagePlace(kind) + 1}")
     };
 
     // The hide, expand and page shortcuts need none: their names say it.
-    private static string? HotkeyHelp(HotkeyKind kind) => kind switch
+    private string? HotkeyHelp(HotkeyKind kind) => kind switch
     {
         HotkeyKind.Resize => Loc.T("展开时调整当前页面的宽度和高度，收起时调整刘海、胶囊或指示条的长度。",
             "When expanded, changes the current page's width and height; when collapsed, the length of the notch, capsule or indicator bar."),
         HotkeyKind.Move => Loc.T("刘海和指示条沿屏幕边缘移动，胶囊可以上下左右移动。", "The notch and the bar move along their screen edge, the capsule in any direction."),
         HotkeyKind.ClickThrough => Loc.T("开启或关闭鼠标穿透模式。", "Turns mouse pass-through on or off."),
         HotkeyKind.OpenSettings => Loc.T("打开设置窗口，再按一次关闭。", "Opens the settings window; press again to close it."),
-        HotkeyKind.Refresh => Loc.T("立即读取一次 AI 用量与模型消耗。", "Reads AI usage and model consumption once, now."),
+        HotkeyKind.Refresh when !S.RemoteCompactOnly => Loc.T("立即读取一次 AI 用量与模型消耗。", "Reads AI usage and model consumption once, now."),
         _ => null
     };
 
     private static int PagePlace(HotkeyKind kind) => kind - HotkeyKind.Page1;
 
     // How a clash message names another shortcut.
-    private static string HotkeyName(HotkeyKind kind) => "“" + HotkeyTitle(kind) + "”";
+    private string HotkeyName(HotkeyKind kind) => "“" + HotkeyTitle(kind) + "”";
 
     private FrameworkElement HotkeyRow(HotkeyKind kind)
     {
@@ -80,7 +84,8 @@ public sealed partial class SettingsWindow
         // The other shortcuts, with the names a clash message gives them. The arrow shortcuts yield to the single combinations
         // (HotkeyText.Priority), so only an arrow row speaks of a clash with those.
         IEnumerable<(string Text, string Name)> Others() => Enum.GetValues<HotkeyKind>()
-            .Where(other => other != kind && (arrows || !HotkeyText.IsArrows(other)))
+            .Where(other => other != kind && (arrows || !HotkeyText.IsArrows(other)) &&
+                (!S.RemoteCompactOnly || other is < HotkeyKind.Page1 or > HotkeyKind.Page10))
             .Select(other => (S.Hotkey(other), HotkeyName(other)));
 
         // The box keeps one size and place in every state: the text on the left, trimmed before the clear button, which

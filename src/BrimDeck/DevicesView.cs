@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -404,17 +405,17 @@ internal sealed class DevicesView : FrameworkElement
     // The charging green, made to stand out from the theme's surface as a graphic (a lighter theme gets a darker green).
     internal static string Charging => PanelTheme.Readable("#6BD68A");
 
-    // A ring: the theme's ring track all round, and the share as an arc from the top, clockwise, with round ends. share null: the
-    // track alone. track: the track's color, the panel theme's ring track when not given.
+    // The track and a round-ended clockwise arc from the top.
     internal static void Ring(DrawingContext drawing, Point center, double size, double stroke, double? share, string color, string? track = null)
     {
         double radius = (size - stroke) / 2;
         drawing.DrawEllipse(null, DeviceGlyphs.Stroke(track ?? PanelTheme.Hex("ringTrack"), stroke), center, radius, radius);
-        if (share is { } s && s > .002) Arc(drawing, center, radius, stroke, 0, s, color);
+        if (share is { } fraction && fraction > .002) Arc(drawing, center, radius, stroke, 0, fraction, color);
     }
 
-    // An arc of the circle from start to start + length (turns, from the top, clockwise).
-    private static void Arc(DrawingContext drawing, Point center, double radius, double stroke, double start, double length, string color)
+    // Start is measured clockwise from the top. Length is in turns along the requested sweep.
+    internal static void Arc(DrawingContext drawing, Point center, double radius, double stroke, double start, double length, string color,
+        SweepDirection sweep = SweepDirection.Clockwise)
     {
         var pen = DeviceGlyphs.Stroke(color, stroke);
         if (length >= .999) { drawing.DrawEllipse(null, pen, center, radius, radius); return; }
@@ -423,7 +424,8 @@ internal sealed class DevicesView : FrameworkElement
         using (var context = geometry.Open())
         {
             context.BeginFigure(at(start), false, false);
-            context.ArcTo(at(start + length), new Size(radius, radius), 0, length > .5, SweepDirection.Clockwise, true, false);
+            double end = start + (sweep == SweepDirection.Clockwise ? length : -length);
+            context.ArcTo(at(end), new Size(radius, radius), 0, length > .5, sweep, true, false);
         }
         geometry.Freeze();
         drawing.DrawGeometry(null, pen, geometry);
@@ -455,11 +457,11 @@ internal sealed class DeviceInks(MonitorColors colors, IReadOnlyList<DeviceChoic
     public MemoryLevel Level(DeviceBattery device) => Devices.Level(device.Lowest, device.Charging, warning, low);
     private static bool Charging(DeviceBattery device) => device.Charging && device.Lowest is not null;
 
-    public string Ring(DeviceBattery device)
+    public string Ring(DeviceBattery device, string? chargingColor = null)
     {
         if (SystemParameters.HighContrast) return SystemColors.HighlightColor.ToString();
         var own = DeviceLists.Find(choices, device.Key);
-        if (Charging(device)) return Graphic(own?.ChargeColor) ?? DevicesView.Charging;
+        if (Charging(device)) return Graphic(own?.ChargeColor ?? chargingColor) ?? DevicesView.Charging;
         return Level(device) switch
         {
             MemoryLevel.Critical => Graphic(own?.CriticalColor) ?? colors.Critical,

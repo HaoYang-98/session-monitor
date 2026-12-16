@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -156,6 +157,10 @@ public partial class MainWindow
     public void RenderUsage()
     {
         if (UsageContent is null) return;
+        if (CurrentPage == DeckPage.RemoteCodex) { RenderRemoteCodex(); return; }
+        Toolbar.Visibility = Visibility.Visible;
+        ClockLabel.Visibility = Visibility.Visible;
+        RemoteCodexContent.Visibility = Visibility.Collapsed;
         if (IsMusicPage) { RenderMusic(); return; }
         if (IsMonitorPage) { RenderMonitor(); return; }
         if (IsShelfPage) { RenderShelf(); return; }

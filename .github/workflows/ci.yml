@@ -1,3 +1,4 @@
+# Modified by the SessionMonitor contributors.
 name: Checks
 # Every pull request into dev, main or a release/<version> branch must build and pass the tests that need no installed
 # players or accounts, leave releases/ to the maintainer, and label a new settings migration step with the version its
@@ -13,6 +14,23 @@ concurrency:
   group: checks-${{ github.ref }}
   cancel-in-progress: true
 jobs:
+  remote-codex-linux:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-dotnet@v6.0.0
+        with:
+          dotnet-version: '10.0.x'
+      - name: Linux collector tests
+        run: python3 -m unittest discover -s tools/remote-codex -p 'test_*.py' -v
+      - name: Remote sessions and page regression tests
+        run: dotnet run --project tests/BrimDeck.Tests -c Release -- --remote-codex
+      - name: SSH password and forwarding integration
+        run: |
+          python3 -m venv /tmp/brimdeck-ssh-test-env
+          /tmp/brimdeck-ssh-test-env/bin/pip install paramiko==5.1.0
+          /tmp/brimdeck-ssh-test-env/bin/python tools/remote-codex/ssh_integration_check.py tests/BrimDeck.Tests/bin/Release/net10.0/BrimDeck.Tests.dll
   build-and-test:
     runs-on: windows-latest
     timeout-minutes: 20

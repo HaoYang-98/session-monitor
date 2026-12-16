@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -14,8 +15,8 @@ internal sealed class KugouControlWindow : Window
     public KugouControlWindow(SettingsTheme theme)
     {
         var palette = new SettingsPalette(SettingsPalette.IsDark(theme));
-        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/BrimDeck;component/SettingsResources.xaml", UriKind.Relative) });
-        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/BrimDeck;component/NeteaseControlResources.xaml", UriKind.Relative) });
+        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/SessionMonitor;component/SettingsResources.xaml", UriKind.Relative) });
+        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/SessionMonitor;component/NeteaseControlResources.xaml", UriKind.Relative) });
         palette.Apply(Resources); Style = (Style)FindResource(typeof(Window));
         Title = Loc.T("启用酷狗完整控制", "Turn on KuGou full control"); Width = 480; SizeToContent = SizeToContent.Height;
         ResizeMode = ResizeMode.NoResize; WindowStartupLocation = WindowStartupLocation.CenterScreen; ShowInTaskbar = false;

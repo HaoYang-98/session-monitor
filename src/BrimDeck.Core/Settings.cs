@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
@@ -40,8 +41,8 @@ public sealed record FullscreenRule(string Name = "", string Path = "")
 public enum ProviderId { Claude, Codex, Antigravity, Cursor, GlmChina, NewApi, Sub2Api, Custom, ZCode = 10, GlmGlobal = 11, Dsh = 12, DeepSeek = 13, GrokBot = 14, Kimi = 15, KimiApi = 16, OpenCode = 17, OpenCodeGo = 18, OpenRouter = 19, Pi = 20 }
 public enum SettingsTheme { System, Light, Dark }
 // Pages are saved as numbers, so new members go at the end; their order in the page switch is DeckSettings.PageOrder.
-public enum DeckPage { Usage, Music, Monitor, Clipboard, Devices }
-public enum DefaultDeckPage { Last, Usage, Music, Monitor, Clipboard, Devices }
+public enum DeckPage { Usage, Music, Monitor, Clipboard, Devices, RemoteCodex }
+public enum DefaultDeckPage { Last, Usage, Music, Monitor, Clipboard, Devices, RemoteCodex }
 // What the mouse wheel does over the expanded panel. Saved as numbers, so new members go at the end.
 public enum MouseWheelAction { None, Pages, Volume }
 // What a double click on an end of the collapsed notch or capsule does: turn its auto width on or off, or start moving it
@@ -294,6 +295,61 @@ public sealed class DeckSettings
     private PausedMusicHide _musicPausedHide;
     // Version of the BrimDeck that last saved settings.json; see SettingsMigrations. Empty in files saved before 0.1.0.
     public string AppVersion { get; set; } = "";
+    public bool RemoteCodexPage { get; set; } = true;
+    public double RemoteCodexWidth { get; set; } = RemoteDashboardLayout.DefaultWidth;
+    public double RemoteCodexHeight { get; set; } = RemoteDashboardLayout.DefaultHeight;
+    public int RemotePanelLayoutVersion { get; set; }
+    public List<RemoteCodexServer> RemoteServers { get; set; } = [];
+    public List<RemoteSessionChoice> RemoteSessions { get; set; } = [];
+    public Guid? RemoteQuotaServerId { get; set; }
+    public bool RemoteCompactOnly { get; set; }
+    public bool RemoteCompletionNotice { get; set; } = true;
+    public bool RemoteWaitingNotice { get; set; } = true;
+    public RemoteBarkOptions RemoteBark { get; set; } = new();
+    public int RemoteCompactPresetVersion { get; set; }
+    public bool ApplyRemotePanelLayoutPreset()
+    {
+        if (RemotePanelLayoutVersion >= 5) return false;
+        // Match whole default pairs, so a custom height or width is never lost.
+        if (RemotePanelLayoutVersion < 1 && RemoteCodexWidth == 760 && RemoteCodexHeight == 340 ||
+            RemotePanelLayoutVersion < 2 && RemoteCodexWidth == 850 && RemoteCodexHeight == 620 ||
+            RemotePanelLayoutVersion < 3 && RemoteCodexWidth == 880 && RemoteCodexHeight == 520 ||
+            RemotePanelLayoutVersion < 4 && RemoteCodexWidth == 1120 && RemoteCodexHeight == 640 ||
+            RemotePanelLayoutVersion < 5 && RemoteCodexWidth == 1000 && RemoteCodexHeight == 660)
+        {
+            RemoteCodexWidth = RemoteDashboardLayout.DefaultWidth;
+            RemoteCodexHeight = RemoteDashboardLayout.DefaultHeight;
+        }
+        RemotePanelLayoutVersion = 5;
+        return true;
+    }
+    // This build opens the remote board and uses its dedicated compact display.
+    // Battery switches default on at upgrade and can be changed afterward.
+    public bool ApplyRemoteCompactPreset()
+    {
+        bool first = RemoteCompactPresetVersion < 1;
+        bool upgrade = RemoteCompactPresetVersion < 2;
+        bool changed = upgrade || !RemoteCompactOnly || !RemoteCodexPage || UsagePage || MusicPage || MonitorPage || ClipboardPage || DevicesPage
+            || MusicIndicatorProgress || QuotaAlerts || MouseWheel != MouseWheelAction.None
+            || DefaultPage != DefaultDeckPage.RemoteCodex || LastPage != DeckPage.RemoteCodex;
+        if (upgrade)
+        {
+            RemoteCompactPresetVersion = 2;
+            NotchDevices = CapsuleDevices = true;
+        }
+        RemoteCompactOnly = RemoteCodexPage = true;
+        UsagePage = MusicPage = MonitorPage = ClipboardPage = DevicesPage = false;
+        MusicIndicatorProgress = QuotaAlerts = false;
+        MouseWheel = MouseWheelAction.None;
+        DefaultPage = DefaultDeckPage.RemoteCodex;
+        LastPage = DeckPage.RemoteCodex;
+        if (first)
+        {
+            SelectCompactStyle(Style == CompactStyle.Line ? CompactStyle.Capsule : Style);
+            NotchAutoWidth = CapsuleAutoWidth = true;
+        }
+        return changed;
+    }
     public bool LaunchAtStartup { get; set; }
     // Off, the notification area has no BrimDeck icon. Starting BrimDeck again then shows the panels and the settings
     // (App.ShowFromRelaunch), and the settings window has its own exit button.
@@ -562,6 +618,7 @@ public sealed class DeckSettings
     public List<DeviceChoice> DeviceChoices { get; set; } = [];
     // The collapsed row shows each device's figure after its ring.
     public bool DeviceFigures { get; set; } = true;
+    [JsonIgnore] public bool ShowsDeviceFigures => !RemoteCompactOnly && DeviceFigures;
     // At or under these charges a battery shows as low and as getting low (Devices.Level).
     public int DeviceLowPercent { get; set; } = Devices.DefaultLowPercent;
     public int DeviceWarningPercent { get; set; } = Devices.DefaultWarningPercent;
@@ -617,17 +674,17 @@ public sealed class DeckSettings
         set => _apps = value;
     }
 
-    public bool ShowsSummary(CompactStyle style) => style switch { CompactStyle.Notch => NotchSummary, CompactStyle.Capsule => CapsuleSummary, _ => false };
-    public bool ShowsMusic(CompactStyle style) => style switch { CompactStyle.Notch => NotchMusic, CompactStyle.Capsule => CapsuleMusic, _ => false };
+    public bool ShowsSummary(CompactStyle style) => !RemoteCompactOnly && style switch { CompactStyle.Notch => NotchSummary, CompactStyle.Capsule => CapsuleSummary, _ => false };
+    public bool ShowsMusic(CompactStyle style) => !RemoteCompactOnly && style switch { CompactStyle.Notch => NotchMusic, CompactStyle.Capsule => CapsuleMusic, _ => false };
     // The indicator shows neither the equalizer nor the clock.
-    public bool ShowsEqualizer(CompactStyle style) => style switch { CompactStyle.Notch => NotchEqualizer, CompactStyle.Capsule => CapsuleEqualizer, _ => false };
+    public bool ShowsEqualizer(CompactStyle style) => !RemoteCompactOnly && style switch { CompactStyle.Notch => NotchEqualizer, CompactStyle.Capsule => CapsuleEqualizer, _ => false };
     // The indicator is too thin for text, so it never shows the clock.
-    public bool ShowsClock(CompactStyle style) => style switch { CompactStyle.Notch => NotchClock, CompactStyle.Capsule => CapsuleClock, _ => false };
+    public bool ShowsClock(CompactStyle style) => !RemoteCompactOnly && style switch { CompactStyle.Notch => NotchClock, CompactStyle.Capsule => CapsuleClock, _ => false };
     // The indicator is too thin for readings, as for the clock.
-    public bool ShowsMonitor(CompactStyle style) => style switch { CompactStyle.Notch => NotchMonitor, CompactStyle.Capsule => CapsuleMonitor, _ => false };
+    public bool ShowsMonitor(CompactStyle style) => !RemoteCompactOnly && style switch { CompactStyle.Notch => NotchMonitor, CompactStyle.Capsule => CapsuleMonitor, _ => false };
     public bool ShowsDevices(CompactStyle style) => style switch { CompactStyle.Notch => NotchDevices, CompactStyle.Capsule => CapsuleDevices, _ => false };
     // The file transfer's count needs the page: with the page off, nothing can be dropped there.
-    public bool ShowsTransfer(CompactStyle style) => ClipboardPage && style switch { CompactStyle.Notch => NotchTransfer, CompactStyle.Capsule => CapsuleTransfer, _ => false };
+    public bool ShowsTransfer(CompactStyle style) => !RemoteCompactOnly && ClipboardPage && style switch { CompactStyle.Notch => NotchTransfer, CompactStyle.Capsule => CapsuleTransfer, _ => false };
     public IReadOnlyList<CompactPart> CompactOrder(CompactStyle style) => style == CompactStyle.Capsule ? CapsuleOrder : NotchOrder;
     public void SetCompactOrder(CompactStyle style, IEnumerable<CompactPart> order) { if (style == CompactStyle.Notch) NotchOrder = [.. order]; else if (style == CompactStyle.Capsule) CapsuleOrder = [.. order]; }
     public bool CompactAutoWidth(CompactStyle style) => style switch { CompactStyle.Notch => NotchAutoWidth, CompactStyle.Capsule => CapsuleAutoWidth, _ => false };
@@ -694,6 +751,16 @@ public sealed class DeckSettings
             ScreenContext.Exclusive => Exclusive, _ => WindowBehavior.Normal
         };
     }
+    // Choosing a concrete collapsed appearance also removes maximized-window
+    // overrides that would make that choice immediately appear to do nothing.
+    public void SelectCompactStyle(CompactStyle style)
+    {
+        Style = style;
+        if (style == CompactStyle.Line) return;
+        Maximized = WindowBehavior.Normal;
+        FullscreenRules = [.. FullscreenRules.Select(rule => rule.Maximized is null ? rule : rule with { Maximized = WindowBehavior.Normal })];
+    }
+
     public DeckSettings Copy()
     {
         var copy = (DeckSettings)MemberwiseClone();
@@ -705,11 +772,30 @@ public sealed class DeckSettings
         copy.DisplayMonitors = [.. DisplayMonitors ?? []];
         copy.ThemeChoices = (ThemeChoices ?? []).ToDictionary(pair => pair.Key, pair => pair.Value.Copy());
         copy.FullscreenRules = FullscreenRules.Select(rule => rule with { }).ToList();
+        copy.RemoteServers = [.. (RemoteServers ?? []).Select(s => s.Copy())];
+        copy.RemoteSessions = [.. RemoteSessions ?? []];
         copy.DeviceChoices = [.. (DeviceChoices ?? []).Select(device => device.Copy())];
         return copy;
     }
     public void Normalize()
     {
+        RemoteBark ??= new();
+        RemoteCodexWidth = double.IsFinite(RemoteCodexWidth) ? Math.Clamp(RemoteCodexWidth, DeckPages.MinWidth, DeckPages.MaxWidth) : RemoteDashboardLayout.DefaultWidth;
+        RemoteCodexHeight = double.IsFinite(RemoteCodexHeight) ? Math.Clamp(RemoteCodexHeight, DeckPages.MinHeight, DeckPages.RemoteMaxHeight) : RemoteDashboardLayout.DefaultHeight;
+        RemoteServers = [.. (RemoteServers ?? []).OfType<RemoteCodexServer>().DistinctBy(s => s.Id).Take(32)];
+        foreach (var server in RemoteServers)
+        {
+            if (server.Id == Guid.Empty) server.Id = Guid.NewGuid();
+            server.Name = string.IsNullOrWhiteSpace(server.Name) ? "Linux" : server.Name.Trim()[..Math.Min(server.Name.Trim().Length, 64)];
+            server.Address = (server.Address ?? "").Trim().TrimEnd('/');
+            server.Host = (server.Host ?? "").Trim(); server.Username = (server.Username ?? "").Trim();
+            server.HostKeyFingerprint ??= "";
+            server.PythonPath = (server.PythonPath ?? "").Trim();
+            server.SshPort = server.SshPort is > 0 and <= 65535 ? server.SshPort : 22;
+            server.CollectorPort = server.CollectorPort is > 0 and <= 65535 ? server.CollectorPort : 8765;
+        }
+        RemoteSessions = [.. (RemoteSessions ?? []).OfType<RemoteSessionChoice>().Where(c => !string.IsNullOrWhiteSpace(c.SessionId))
+            .DistinctBy(c => (c.ServerId, c.SessionId)).Take(512).Select(c => c with { Title = c.Title ?? "", Cwd = c.Cwd ?? "" })];
         // Saved per-theme choices: one entry per theme id as the panel names it, each with its lists present.
         ThemeChoices = (ThemeChoices ?? []).Where(pair => pair.Value is not null && pair.Key.Length > 0).GroupBy(pair => PanelThemes.NormalizeId(pair.Key))
             .ToDictionary(group => group.Key, group =>

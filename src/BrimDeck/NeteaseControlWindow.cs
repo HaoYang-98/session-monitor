@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -19,8 +20,8 @@ internal sealed class NeteaseControlWindow : Window
     public NeteaseControlWindow(SettingsTheme theme, NeteaseControlAction action = NeteaseControlAction.Restart)
     {
         var palette = new SettingsPalette(SettingsPalette.IsDark(theme));
-        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/BrimDeck;component/SettingsResources.xaml", UriKind.Relative) });
-        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/BrimDeck;component/NeteaseControlResources.xaml", UriKind.Relative) });
+        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/SessionMonitor;component/SettingsResources.xaml", UriKind.Relative) });
+        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/SessionMonitor;component/NeteaseControlResources.xaml", UriKind.Relative) });
         palette.Apply(Resources); Style = (Style)FindResource(typeof(Window));
         bool auto = action == NeteaseControlAction.Auto;
         Title = auto ? Loc.T("自动启用网易云完整控制", "Enable full control of NetEase Cloud Music automatically") : Loc.T("启用网易云完整控制", "Enable full control of NetEase Cloud Music"); Width = 480; SizeToContent = SizeToContent.Height;
@@ -47,8 +48,8 @@ internal sealed class NeteaseControlWindow : Window
                 "Once this is on, whenever NetEase Cloud Music is started the normal way, BrimDeck restarts it with full control. With full control, you can drag the playback position in the panel and switch shuffle and repeat, and the position stays in sync."),
             NeteaseControlAction.Reconnect => Loc.T("网易云音乐已处于完整控制。继续操作会重新启动网易云音乐，并重新建立连接。",
                 "NetEase Cloud Music already has full control. Continuing restarts NetEase Cloud Music and connects to it again."),
-            _ => Loc.T("BrimDeck 现在只能读取网易云正在播放的内容。启用完整控制后，可以在面板里拖动进度、切换随机与循环播放，进度也会实时同步。",
-                "BrimDeck can now only read what NetEase Cloud Music is playing. With full control, you can drag the playback position in the panel and switch shuffle and repeat, and the position stays in sync.")
+            _ => Loc.T("SessionMonitor 现在只能读取网易云正在播放的内容。启用完整控制后，可以在面板里拖动进度、切换随机与循环播放，进度也会实时同步。",
+                "SessionMonitor can now only read what NetEase Cloud Music is playing. With full control, you can drag the playback position in the panel and switch shuffle and repeat, and the position stays in sync.")
         }, 13, palette.Secondary, lineHeight: 21);
         lead.Margin = new Thickness(0, 10, 0, 0); body.Children.Add(lead);
 

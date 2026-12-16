@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
@@ -35,6 +36,8 @@ public sealed partial class SettingsWindow : Window
     // basic pages, and the system monitor's page (MonitorSettingsPage) has its own group after music, then the clipboard's two
     // pages, before About.
     private static readonly int[] PageOrder = [0, 1, 2, ThemePage, HotkeysPage, 3, 4, 5, 6, MonitorSettingsPage, SensorsPage, ClipboardSettingsPage, TransferSettingsPage, DevicesSettingsPage, 7];
+    private static readonly int[] RemotePageOrder = [0, 1, 2, HotkeysPage, DevicesSettingsPage, 7];
+    private IReadOnlyList<int> NavigationPages => S.RemoteCompactOnly ? RemotePageOrder : PageOrder;
     private int _page;
     private bool _preview;
     private StackPanel? _appRows;
@@ -67,7 +70,10 @@ public sealed partial class SettingsWindow : Window
     public SettingsWindow(App app)
     {
         _app = app;
-        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/BrimDeck;component/SettingsResources.xaml", UriKind.Relative) });
+        _navigationRequests = new SettingsNavigation(Dispatcher, OpenRequestedPage);
+        TraceNavigation("window-open", _page);
+        Closed += (_, _) => _navigationRequests.Cancel();
+        Resources.MergedDictionaries.Add(new ResourceDictionary { Source = new Uri("/SessionMonitor;component/SettingsResources.xaml", UriKind.Relative) });
         Style = (Style)FindResource(typeof(Window));
         // Sizes are DIPs, so the window looks the same at any scale factor. The default fits the page layout (the content
         // column is at most 858 wide); the last closed size replaces it. Either is fitted to the work area of the screen
@@ -147,11 +153,11 @@ public sealed partial class SettingsWindow : Window
         EndAppDrag(false, false);
         _keptOffset = _scroll?.VerticalOffset ?? 0;
         // A language change rebuilds the window the same way.
-        Title = Loc.T("BrimDeck 设置", "BrimDeck Settings");
+        Title = Loc.T("SessionMonitor 设置", "SessionMonitor Settings");
         _palette = new(SettingsPalette.IsDark(S.Theme)); _palette.Apply(Resources);
         Background = UI.Brush(Surface); Foreground = UI.Brush(TextPrimary); FontFamily = UI.PanelFont;
         // Detach reused panels before rebuilding the window's theme-specific surfaces.
-        _navigation.Children.Clear(); _content.Children.Clear();
+        _navigation.Children.Clear(); _navigationButtons.Clear(); _content.Children.Clear();
         if (_navigation.Parent is ScrollViewer oldNavigation) oldNavigation.Content = null;
         if (_scroll is not null) _scroll.Content = null;
         if (_status.Parent is Panel oldStatus) oldStatus.Children.Remove(_status);
@@ -209,13 +215,13 @@ public sealed partial class SettingsWindow : Window
             Background = new LinearGradientBrush((Color)ColorConverter.ConvertFromString(TextTertiary), Colors.Transparent, 0) });
         return brand;
     }
-    // The product name on one line: a heavier "Brim" followed by a light "Deck".
+    // The product name on one line: a heavier "Session" followed by a light "Monitor".
     private TextBlock Wordmark(double size)
     {
         var name = new TextBlock { FontFamily = UI.TextFont, FontSize = size, Foreground = UI.Brush(TextPrimary) };
-        name.Inlines.Add(new Run("Brim") { FontWeight = FontWeights.SemiBold });
-        name.Inlines.Add(new Run("Deck") { FontWeight = FontWeights.Light, Foreground = UI.Brush(_palette.Dark ? "#C5C5CB" : "#565661") });
-        AutomationProperties.SetName(name, "BrimDeck"); return name;
+        name.Inlines.Add(new Run("Session") { FontWeight = FontWeights.SemiBold });
+        name.Inlines.Add(new Run("Monitor") { FontWeight = FontWeights.Light, Foreground = UI.Brush(_palette.Dark ? "#C5C5CB" : "#565661") });
+        AutomationProperties.SetName(name, "SessionMonitor"); return name;
     }
     private TextBlock TextLine(string text, double size = 13, string color = "#F1F1F4", FontWeight? weight = null)
     {
@@ -304,6 +310,8 @@ public sealed partial class SettingsWindow : Window
     public void ShowPage(int page)
     {
         if (page < 0 || page >= _pages.Length) return;
+        if (!NavigationPages.Contains(page)) page = 0;
+        TraceNavigation("building", page);
         RememberFocus();
         if (page != _page) { _expandedSource = null; _openSizes.Clear(); _phraseEdit = null; }
         if (page != ThemePage) WatchThemeFolder(false);
@@ -319,24 +327,9 @@ public sealed partial class SettingsWindow : Window
         _exceptionsReservedHeight = 0; _exceptionsOpen = false; _exceptionsHost = null;
         _scroll.ScrollChanged -= ExceptionsScrollChanged;
         _refreshSensors = null;
-        _page = page; _navigation.Children.Clear(); _content.Children.Clear(); _aboutUpdateView = null; _scroll.ScrollToTop();
-        foreach (int i in PageOrder)
-        {
-            if (i is 0 or 3 or 5 or 7 or MonitorSettingsPage or ClipboardSettingsPage or DevicesSettingsPage)
-            {
-                var group = TextLine(i switch { 0 => Loc.T("基础设置", "Basics"), 3 => Loc.T("AI 用量", "AI usage"), MonitorSettingsPage => Loc.T("系统监控", "System monitor"), ClipboardSettingsPage => Loc.T("中转站", "Shelf"), DevicesSettingsPage => Loc.T("设备电量", "Device batteries"), 5 => Loc.T("音乐", "Music"), _ => Loc.T("关于", "About") },10.5,TextTertiary);
-                group.Margin = new Thickness(12, i == 0 ? 0 : 24, 0, 8); _navigation.Children.Add(group);
-            }
-            int target=i; bool selected=page==i;
-            var row = new StackPanel { Orientation = Orientation.Horizontal };
-            var icon = NavigationIcon(i, selected ? TextPrimary : TextSecondary); icon.Margin = new Thickness(0,0,10,0); row.Children.Add(icon);
-            row.Children.Add(TextLine(i == 7 ? "BrimDeck" : _pages[i],12.5,selected ? TextPrimary : TextSecondary,selected ? FontWeights.Medium : FontWeights.Normal));
-            if (i == 7) { _updateBadge = UpdateBadge(); row.Children.Add(_updateBadge); }
-            var button=new Button { Style=(Style)FindResource("SettingsNav"),Content=row,Margin=new Thickness(0,0,0,4),Tag=selected ? "Selected" : null };
-            button.Click+=(_,_)=>ShowPage(target); AutomationProperties.SetName(button,_pages[i]); _navigation.Children.Add(button);
-            // The rebuilt list keeps its scroll position; a page opened from elsewhere (the tray, a link) is brought into view.
-            if (selected) Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () => { if (button.IsLoaded) button.BringIntoView(); });
-        }
+        _page = page; _content.Children.Clear(); _aboutUpdateView = null; _scroll.ScrollToTop();
+        // Keep the pressed/focused sidebar control alive through page refreshes.
+        SelectNavigation(page);
         // The About page is titled by the wordmark itself, so the name does not appear twice.
         var head = new DockPanel { Margin = new Thickness(0,0,0,page == 7 ? 10 : 20) };
         if (page is < 4 or 5 or 6 or ThemePage or MonitorSettingsPage or HotkeysPage or DevicesSettingsPage or ClipboardSettingsPage)
@@ -344,12 +337,13 @@ public sealed partial class SettingsWindow : Window
             // Resets every setting on the page, so it asks first (SW-09, S-03); it keeps the look of the other "restore defaults" links.
             var reset=ActionButton(Loc.T("恢复默认", "Restore defaults"),()=>{ if(Confirm(Loc.T("恢复默认", "Restore defaults"),ResetConfirmText(page),Loc.T("恢复默认", "Restore defaults")))ResetPage(); }); reset.FontSize=11; DockPanel.SetDock(reset,Dock.Right); head.Children.Add(reset);
         }
-        head.Children.Add(page == 7 ? Wordmark(28) : TextLine(_pages[page],24,TextPrimary,FontWeights.SemiBold)); _content.Children.Add(head);
+        head.Children.Add(page == 7 ? Wordmark(28) : TextLine(SettingsPageName(page),24,TextPrimary,FontWeights.SemiBold)); _content.Children.Add(head);
         switch(page) { case 0: General(); break; case 1: Compact(); break; case 2: Expanded(); break; case 3: Pages(); break; case 4: ModelPrices(); break; case 5: MusicStyle(); break; case 6: Players(); break; case 7: About(); break; case ThemePage: ThemesPage(); break; case MonitorSettingsPage: MonitorSettings(); break; case SensorsPage: SensorsSettings(); break; case HotkeysPage: HotkeysSettings(); break; case DevicesSettingsPage: DevicesSettings(); break; case ClipboardSettingsPage: ClipboardSettings(); break; case TransferSettingsPage: TransferSettings(); break; }
         if (_content.Children[^1] is Border lastGroup) lastGroup.Margin = new Thickness(lastGroup.Margin.Left, lastGroup.Margin.Top, lastGroup.Margin.Right, 0);
         // Apply the offset before the frame is drawn, so the rebuilt page never shows its top for a frame.
         if (keep > 0) { _scroll.UpdateLayout(); _scroll.ScrollToVerticalOffset(keep); _scroll.UpdateLayout(); }
         RestoreFocus();
+        TraceNavigation("built", page);
     }
     // The scroll position of the page being rebuilt by a theme change, whose scroll viewer is replaced.
     private double _keptOffset;
@@ -480,17 +474,33 @@ public sealed partial class SettingsWindow : Window
         foreach(var style in Enum.GetValues<CompactStyle>())
         {
             var button=new RadioButton { Style=(Style)FindResource("SettingsChoice"),Content=CompactStylePreview.Create(style,_palette.Dark,S.ShowsClock(style)),Margin=new Thickness(6,3,6,0),Tag=StyleName(style),GroupName="CompactStyle",IsChecked=S.Style==style };
-            button.Checked+=(_,_)=>{ var previous=S.Style; Change(s=>s.Style=style); ShowStyleOptions(style,previous); }; AutomationProperties.SetName(button,StyleName(style)); styles.Children.Add(button);
+            button.Checked+=(_,_)=>{ var previous=S.Style; Change(s=>s.SelectCompactStyle(style)); ShowStyleOptions(style,previous); }; AutomationProperties.SetName(button,StyleName(style)); styles.Children.Add(button);
             _styleCards[style]=button;
         }
         _styleOptions=new Grid();
-        _content.Children.Add(styles); _content.Children.Add(_styleOptions); ShowStyleOptions(S.Style,null);
+        _content.Children.Add(styles);
+        _content.Children.Add(Row(Loc.T("最大化窗口中也显示所选样式", "Keep selected style with maximized windows"),
+            ActionButton(Loc.T("立即应用所选样式", "Apply selected style now"), () => Change(s => s.SelectCompactStyle(s.Style)))));
+        _content.Children.Add(_styleOptions); ShowStyleOptions(S.Style,null);
     }
     // One row per expanded page: its switch at the right, and its sizes under the row while the row is open, set in
     // from the row's title. A row opens and closes only by its own arrow or a click on it, whether or not its page is shown.
     private readonly HashSet<DeckPage> _openSizes = [];
     private void Expanded()
     {
+        if (S.RemoteCompactOnly)
+        {
+            var (minWidth, maxWidth, minHeight, maxHeight) = DeckPages.Limits(S, DeckPage.RemoteCodex);
+            SectionTitle(Loc.T("看板尺寸", "Dashboard size"));
+            Group(SliderRow(Loc.T("宽度", "Width"), S.RemoteCodexWidth, minWidth, maxWidth, 1, "px",
+                    value => Resize(s => s.RemoteCodexWidth = value, DeckPage.RemoteCodex)),
+                SliderRow(Loc.T("高度", "Height"), S.RemoteCodexHeight, minHeight, maxHeight, 1, "px",
+                    value => Resize(s => s.RemoteCodexHeight = value, DeckPage.RemoteCodex)));
+            Group(Toggle(Loc.T("右键点击打开设置", "Right-click opens settings"), S.RightClickSettings, value => Change(s => s.RightClickSettings = value)),
+                ExpandPlaceRow());
+            return;
+        }
+
         // The last viewed page is always offered, followed by each page that is shown. A choice whose page is switched off
         // reads as the last viewed page, which is what the panel does then, and returns when the page is shown again.
         // Switching a page on or off refills the list in place, so the page is not rebuilt and the switch keeps its animation.
@@ -507,6 +517,7 @@ public sealed partial class SettingsWindow : Window
                     DeckPage.Music => (DefaultDeckPage.Music, Loc.T("音乐", "Music")),
                     DeckPage.Monitor => (DefaultDeckPage.Monitor, Loc.T("系统监控", "System monitor")),
                     DeckPage.Clipboard => (DefaultDeckPage.Clipboard, Loc.T("剪贴板与文件中转", "Clipboard and file transfer")),
+                    DeckPage.RemoteCodex => (DefaultDeckPage.RemoteCodex, Loc.T("远程 Codex", "Remote Codex")),
                     DeckPage.Devices => (DefaultDeckPage.Devices, Loc.T("设备电量", "Device batteries")),
                     _ => (DefaultDeckPage.Usage, Loc.T("AI 用量", "AI usage"))
                 });
@@ -528,6 +539,7 @@ public sealed partial class SettingsWindow : Window
                 DeckPage.Music => SizeRow(Loc.T("显示音乐", "Show music"), Loc.T("音乐", "music"), page, S.MusicPage, value => { Change(s => s.MusicPage = value); FillStarts(); }, Collect(MusicSizeControls), pages, FillStarts),
                 DeckPage.Monitor => SizeRow(Loc.T("显示系统监控", "Show system monitor"), Loc.T("系统监控", "system monitor"), page, S.MonitorPage, value => { Change(s => s.MonitorPage = value); FillStarts(); }, Collect(MonitorSizeControls), pages, FillStarts),
                 DeckPage.Clipboard => SizeRow(Loc.T("显示剪贴板与文件中转", "Show clipboard and file transfer"), Loc.T("剪贴板与文件中转", "clipboard and file transfer"), page, S.ClipboardPage, value => { Change(s => s.ClipboardPage = value); FillStarts(); }, Collect(ShelfSizeControls), pages, FillStarts),
+                DeckPage.RemoteCodex => SizeRow(Loc.T("显示远程 Codex", "Show remote Codex"), "Codex", page, S.RemoteCodexPage, value => { Change(s => s.RemoteCodexPage = value); FillStarts(); }, new StackPanel(), pages, FillStarts),
                 DeckPage.Devices => SizeRow(Loc.T("显示设备电量", "Show device batteries"), Loc.T("设备电量", "device batteries"), page, S.DevicesPage, value => { Change(s => s.DevicesPage = value); FillStarts(); }, Collect(DeviceSizeControls), pages, FillStarts),
                 _ => SizeRow(Loc.T("显示 AI 用量", "Show AI usage"), Loc.T("AI 用量", "AI usage"), page, S.UsagePage, value => { Change(s => s.UsagePage = value); FillStarts(); }, Collect(UsageSizes), pages, FillStarts)
             });
@@ -625,7 +637,7 @@ public sealed partial class SettingsWindow : Window
     }
     // What the "restore defaults" confirmation says. The quota page also puts the application list back (ResetPage, case 3), which removes the applications
     // the user added and their quota sources, the largest loss of any page, so it says so.
-    private string ResetConfirmText(int page) => Loc.T($"将把“{_pages[page]}”页的全部设置恢复为默认值。", $"This puts every setting on the {_pages[page]} page back to its default.")
+    private string ResetConfirmText(int page) => Loc.T($"将把“{SettingsPageName(page)}”页的全部设置恢复为默认值。", $"This puts every setting on the {SettingsPageName(page)} page back to its default.")
         + (page == 3 ? Loc.T("\n\n应用列表也会换回默认：你添加的应用、各应用的额度来源与自定义设置都会消失。", "\n\nThe application list also goes back to the default: the applications you added, and each one's quota source and custom settings, are removed.") : "");
     private void ResetPage()
     {
@@ -645,9 +657,15 @@ public sealed partial class SettingsWindow : Window
                 case HotkeysPage:foreach(var kind in Enum.GetValues<HotkeyKind>())s.SetHotkey(kind,defaults.Hotkey(kind));break;
                 case 1:s.Style=defaults.Style;s.NotchSummary=defaults.NotchSummary;s.QuotaRingLetters=defaults.QuotaRingLetters;s.NotchMusic=defaults.NotchMusic;s.CapsuleSummary=defaults.CapsuleSummary;s.CapsuleMusic=defaults.CapsuleMusic;s.MusicIndicatorProgress=defaults.MusicIndicatorProgress;
                     s.NotchEqualizer=defaults.NotchEqualizer;s.CapsuleEqualizer=defaults.CapsuleEqualizer;s.NotchClock=defaults.NotchClock;s.CapsuleClock=defaults.CapsuleClock;s.ClockStyle=defaults.ClockStyle;s.ClockColor=defaults.ClockColor;s.ClockCustomColor=defaults.ClockCustomColor;s.ClockGradient=[.. PanelTheme.Current.ClockGradients[0].Stops];s.Clock24Hour=defaults.Clock24Hour;s.ClockSeconds=defaults.ClockSeconds;CopyCollapsedSize(s,defaults);s.GripDoubleClick=defaults.GripDoubleClick;
-                    s.NotchMonitor=defaults.NotchMonitor;s.CapsuleMonitor=defaults.CapsuleMonitor;s.NotchDevices=defaults.NotchDevices;s.CapsuleDevices=defaults.CapsuleDevices;s.NotchOrder=defaults.NotchOrder;s.CapsuleOrder=defaults.CapsuleOrder;s.NotchTransfer=defaults.NotchTransfer;s.CapsuleTransfer=defaults.CapsuleTransfer;
+                    s.NotchMonitor=defaults.NotchMonitor;s.CapsuleMonitor=defaults.CapsuleMonitor;s.NotchDevices=s.RemoteCompactOnly || defaults.NotchDevices;s.CapsuleDevices=s.RemoteCompactOnly || defaults.CapsuleDevices;s.NotchOrder=defaults.NotchOrder;s.CapsuleOrder=defaults.CapsuleOrder;s.NotchTransfer=defaults.NotchTransfer;s.CapsuleTransfer=defaults.CapsuleTransfer;
                     // The clock goes back to the one the panel theme suggests, as choosing the theme gives.
                     PanelThemes.ApplyClock(PanelTheme.Current,s);break;
+                case 2 when s.RemoteCompactOnly:
+                    s.RemoteCodexWidth = defaults.RemoteCodexWidth;
+                    s.RemoteCodexHeight = defaults.RemoteCodexHeight;
+                    s.RightClickSettings = defaults.RightClickSettings;
+                    s.ExpandAtPointer = defaults.ExpandAtPointer;
+                    break;
                 case 2:s.UsagePage=true;s.MusicPage=defaults.MusicPage;s.DefaultPage=defaults.DefaultPage;s.RightClickSettings=defaults.RightClickSettings;s.Width=defaults.Width;s.Height=defaults.Height;s.QuickSize=null;s.MusicWidth=defaults.MusicWidth;s.MusicHeight=defaults.MusicHeight;s.MouseWheel=defaults.MouseWheel;s.ExpandAtPointer=defaults.ExpandAtPointer;
                     s.MonitorPage=defaults.MonitorPage;s.MonitorWidth=defaults.MonitorWidth;s.MonitorHeight=defaults.MonitorHeight;s.PageOrder=defaults.PageOrder;
                     s.ClipboardPage=defaults.ClipboardPage;s.ClipboardWidth=defaults.ClipboardWidth;s.ClipboardHeight=defaults.ClipboardHeight;
@@ -1124,15 +1142,22 @@ public sealed partial class SettingsWindow : Window
 
     private void About()
     {
-        var description=TextLine(Loc.T("Windows 顶部悬浮面板。", "A floating panel at the top of the Windows screen."),13,TextSecondary);description.Margin=new Thickness(0,0,0,30);_content.Children.Add(description);
-        SectionTitle(Loc.T("软件更新", "Software update"));
-        _aboutUpdateView = CreateUpdateView(true); Group(_aboutUpdateView.Root);
+        var description=TextLine(S.RemoteCompactOnly ? Loc.T("远程 Codex 会话与键鼠电量。", "Remote Codex sessions and keyboard and mouse batteries.")
+            : Loc.T("Windows 顶部悬浮面板。", "A floating panel at the top of the Windows screen."),13,TextSecondary);description.Margin=new Thickness(0,0,0,30);_content.Children.Add(description);
+        if (!S.RemoteCompactOnly)
+        {
+            SectionTitle(Loc.T("软件更新", "Software update"));
+            _aboutUpdateView = CreateUpdateView(true); Group(_aboutUpdateView.Root);
+        }
         SectionTitle(Loc.T("项目信息", "Project"));
         // What's new sits beside the version number, where someone looking for this version's changes looks first.
         var version = new StackPanel { Orientation = Orientation.Horizontal };
         var current = TextLine(_app.Updates.CurrentVersion,12,TextSecondary); current.VerticalAlignment = VerticalAlignment.Center; version.Children.Add(current);
-        var notes = ActionButton(Loc.T("更新内容", "What's new"), ShowReleaseNotes); notes.Style = (Style)FindResource("SettingsLink"); notes.Margin = new Thickness(14, 0, 0, 0);
-        version.Children.Add(notes);
+        if (!S.RemoteCompactOnly)
+        {
+            var notes = ActionButton(Loc.T("更新内容", "What's new"), ShowReleaseNotes); notes.Style = (Style)FindResource("SettingsLink"); notes.Margin = new Thickness(14, 0, 0, 0);
+            version.Children.Add(notes);
+        }
         Group(Row(Loc.T("当前版本", "Current version"),version),
             Row(Loc.T("开源许可证", "License"),TextLine("Apache License 2.0",12,TextSecondary)),
             Row(Loc.T("项目主页", "Homepage"),Link("GitHub ↗","https://github.com/MoFeng2223/BrimDeck")),

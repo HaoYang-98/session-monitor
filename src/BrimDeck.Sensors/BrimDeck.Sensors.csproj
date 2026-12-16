@@ -1,9 +1,13 @@
+<!-- Modified by the SessionMonitor contributors. -->
 <Project Sdk="Microsoft.NET.Sdk">
 
   <!-- The sensor service: reads the processor's temperature and power through the PawnIO driver, as SYSTEM, and hands them to
        BrimDeck over a named pipe. Published on its own (self-contained, one trimmed file) and downloaded when the user turns
        enhanced sensors on; it is not in BrimDeck's installer. -->
   <PropertyGroup>
+    <AssemblyName>SessionMonitor.Sensors</AssemblyName>
+    <RootNamespace>BrimDeck.Sensors</RootNamespace>
+    <Product>SessionMonitor</Product>
     <OutputType>Exe</OutputType>
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>

@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.IO;
 using System.Net.Http;
 using BrimDeck.Core;
@@ -7,9 +8,9 @@ namespace BrimDeck.Updates;
 
 internal static class GitHubUpdates
 {
-    public const string RepositoryUrl = "https://github.com/MoFeng2223/BrimDeck";
+    public const string RepositoryUrl = "https://github.com/HaoYang-98/session-monitor";
     // Must match AppId in installer/BrimDeck.iss. Inno Setup registers the uninstall entry as "<AppId>_is1".
-    public const string InstallerAppId = "{9D9AD6ED-CF62-4527-A587-6DBE94A74B9E}";
+    public const string InstallerAppId = "{EFBC6370-7834-4804-B3DC-752CBAD1B474}";
     public static string BuildVersion => ApplicationVersion.Current;
     private static readonly HttpClient Http = CreateClient();
 
@@ -47,7 +48,7 @@ internal static class GitHubUpdates
     private static HttpClient CreateClient()
     {
         var client = new HttpClient();
-        client.DefaultRequestHeaders.UserAgent.ParseAdd("BrimDeck/" + BuildVersion);
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("SessionMonitor/" + BuildVersion);
         return client;
     }
 }

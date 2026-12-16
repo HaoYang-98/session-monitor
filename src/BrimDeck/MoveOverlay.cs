@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -30,7 +31,7 @@ internal sealed class MoveOverlay : Window
     public MoveOverlay(Rect bounds, double scale, MoveStart start)
     {
         WindowStyle = WindowStyle.None; AllowsTransparency = true; Background = Brushes.Transparent; ResizeMode = ResizeMode.NoResize;
-        Topmost = true; ShowActivated = false; ShowInTaskbar = false; Focusable = false; IsHitTestVisible = false; Title = "BrimDeck";
+        Topmost = true; ShowActivated = false; ShowInTaskbar = false; Focusable = false; IsHitTestVisible = false; Title = "SessionMonitor";
         Content = _ghost = new MoveGhost(start);
         Left = bounds.Left / scale; Top = bounds.Top / scale; Width = bounds.Width / scale; Height = bounds.Height / scale;
         // Moved onto the monitor in one step first, which gives the window that monitor's DPI (as MainWindow.Place does), and sized

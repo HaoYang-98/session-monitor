@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
@@ -13,7 +14,7 @@ internal sealed class ClockFace : FrameworkElement
     public const double FaceHeight = 24;
     public static readonly Color White = Color.FromRgb(0xF5, 0xF5, 0xF7);
     private static readonly FontFamily Orbitron = Bundled("Orbitron"), InstrumentSerif = Bundled("Instrument Serif"), Unbounded = Bundled("Unbounded"), BebasNeue = Bundled("Bebas Neue"), Fredoka = Bundled("Fredoka");
-    private static FontFamily Bundled(string name) => new(new Uri("pack://application:,,,/BrimDeck;component/"), "./Assets/Fonts/#" + name);
+    private static FontFamily Bundled(string name) => new(new Uri("pack://application:,,,/SessionMonitor;component/"), "./Assets/Fonts/#" + name);
     private static readonly Typeface Plain = Face(UI.PanelFont), Bold = Face(UI.PanelFont, FontWeights.SemiBold);
     private static Typeface Face(FontFamily family, FontWeight? weight = null, bool italic = false)
         => new(family, italic ? FontStyles.Italic : FontStyles.Normal, weight ?? FontWeights.Normal, FontStretches.Normal);

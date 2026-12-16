@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Globalization;
 using System.Windows;
 using System.Windows.Media;
@@ -16,19 +17,20 @@ namespace BrimDeck;
 // pixels are centred (Settle).
 internal static class RingLetter
 {
-    private static readonly Dictionary<(string Letter, double Size, double Cell, double Inner, double Ppd, string Font), (Geometry Glyph, double Stroke)> Made = [];
+    private static readonly Dictionary<(string Letter, double Size, double Cell, double Inner, double Ppd, string Font, int Weight), (Geometry Glyph, double Stroke)> Made = [];
 
     // The letter's path, to put at the ring's top left corner (cell: the ring's size, inner: its inside diameter); null when the font
     // draws nothing for it. Sizes in DIP; the ring is expected on whole device pixels.
-    public static Path? Create(string letter, double fontSize, double cell, double inner, double pixelsPerDip, FontFamily font, Brush ink)
+    public static Path? Create(string letter, double fontSize, double cell, double inner, double pixelsPerDip, FontFamily font, Brush ink, FontWeight? weight = null)
     {
         if (letter.Length == 0) return null;
         double ppd = double.IsFinite(pixelsPerDip) && pixelsPerDip > 0 ? pixelsPerDip : 1;
-        var key = (letter, fontSize, cell, inner, ppd, font.Source ?? "");
+        var faceWeight = weight ?? FontWeights.SemiBold;
+        var key = (letter, fontSize, cell, inner, ppd, font.Source ?? "", faceWeight.ToOpenTypeWeight());
         if (!Made.TryGetValue(key, out var made))
         {
             var text = new FormattedText(letter, CultureInfo.CurrentUICulture, FlowDirection.LeftToRight,
-                new Typeface(font, FontStyles.Normal, FontWeights.SemiBold, FontStretches.Normal), fontSize, ink, ppd);
+                new Typeface(font, FontStyles.Normal, faceWeight, FontStretches.Normal), fontSize, ink, ppd);
             var outline = text.BuildGeometry(new Point());
             var bounds = outline.Bounds;
             if (bounds.IsEmpty || bounds.Width <= 0 || bounds.Height <= 0) return null;

@@ -1,5 +1,5 @@
+// Modified by the SessionMonitor contributors.
 using System.Windows;
-using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Threading;
@@ -45,12 +45,10 @@ public partial class MainWindow
         _framedEdge = edge;
         Stage.LayoutTransform = Turn(_frame.Matrix);
         IslandContent.LayoutTransform = Turn(_frame.Upright);
-        // On the top and bottom edges the open page follows the island's width (InitializeScale). On a side edge it keeps the page's
-        // size (SetExpanded), centred along the edge, so the header and the page stay together while the island changes its length.
+        // Remote content and side-edge pages keep their final width; other top/bottom pages
+        // follow the island's width (MainWindow.Scale.cs).
         // It hangs from the edge, so it is anchored there and is not scaled as the panel opens or closes (it only fades).
-        if (_frame.Across) BindingOperations.ClearBinding(ExpandedContent, WidthProperty);
-        else if (BindingOperations.GetBindingExpression(ExpandedContent, WidthProperty) is null)
-            ExpandedContent.SetBinding(WidthProperty, new Binding(nameof(ActualWidth)) { Source = Island, Converter = _unscaled });
+        FitExpandedContentWidth();
         (ExpandedContent.HorizontalAlignment, ExpandedContent.VerticalAlignment) = edge switch
         {
             ScreenEdge.Bottom => (HorizontalAlignment.Center, VerticalAlignment.Bottom),

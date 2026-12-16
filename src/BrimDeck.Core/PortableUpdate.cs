@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.ComponentModel;
 using System.Diagnostics;
 
@@ -5,7 +6,7 @@ namespace BrimDeck.Core;
 
 // Replaces the files of a portable copy with those of a newer portable package.
 //
-// A portable copy is a folder with BrimDeck.portable, which lists the files the package shipped (relative paths, one per
+// A portable copy is a folder with SessionMonitor.portable, which lists the files the package shipped (relative paths, one per
 // line). The installer never ships that file, so an installed copy, a build output or a copied folder is never treated
 // as portable. Only listed files are replaced or removed; anything else in the folder stays.
 //
@@ -16,7 +17,7 @@ namespace BrimDeck.Core;
 // be replaced, the old files are restored, FailureFile records why, and the old version starts again.
 public static class PortableUpdate
 {
-    public const string ListFile = "BrimDeck.portable";
+    public const string ListFile = "SessionMonitor.portable";
     public const string FailureFile = "restart-failure.txt";
     public const string Declined = "declined";
     public const string Failed = "failed";

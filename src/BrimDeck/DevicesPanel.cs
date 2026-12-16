@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Windows;
 using BrimDeck.Core;
 using BrimDeck.Native;
@@ -76,17 +77,14 @@ public partial class MainWindow
     }
 
     // The devices the collapsed row shows (DeviceLists.Collapsed), with their colors.
-    private StripDevices CurrentStripDevices()
-    {
-        var inks = Inks;
-        return new([.. DeviceLists.Collapsed(_app.Devices?.All ?? [], Settings.DeviceChoices).Select(device => StripDevice.Of(device, inks))], Settings.DeviceFigures);
-    }
+    private StripDevices CurrentStripDevices() => BrimDeck.StripDevices.For(_app.Devices?.All ?? [], Settings, Inks);
     // What the collapsed row shows: the devices as they are, kept while they are being listed again (the display came back on, a
     // suppression ended), so the part does not drop out for the moment the sources take to report.
     private StripDevices StripDevices()
     {
         var devices = CurrentStripDevices();
-        if (devices.Devices.Any(device => device.Percent is not null) || DevicesSettled || _stripDevices.Figures != devices.Figures) _stripDevices = devices;
+        if (devices.Devices.Any(device => device.Percent is not null) || DevicesSettled ||
+            _stripDevices.Figures != devices.Figures || _stripDevices.RemoteIsland != devices.RemoteIsland) _stripDevices = devices;
         return _stripDevices;
     }
     private StripDevices _stripDevices = BrimDeck.StripDevices.None;

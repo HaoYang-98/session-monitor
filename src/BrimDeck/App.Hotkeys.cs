@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using BrimDeck.Core;
 using BrimDeck.Native;
 
@@ -38,7 +39,8 @@ public partial class App
     // tried again, so a combination another program has since released becomes active on the next save.
     public void ApplyHotkeys()
     {
-        var texts = Enum.GetValues<HotkeyKind>().ToDictionary(kind => kind, Settings.Hotkey);
+        var texts = Enum.GetValues<HotkeyKind>().ToDictionary(kind => kind,
+            kind => Settings.RemoteCompactOnly && kind is >= HotkeyKind.Page1 and <= HotkeyKind.Page10 ? "" : Settings.Hotkey(kind));
         bool unchanged = texts.All(pair => _hotkeyTexts.TryGetValue(pair.Key, out var text) && text == pair.Value)
             && _hotkeyStatus.Values.All(status => status is HotkeyStatus.Active or HotkeyStatus.Unset);
         _hotkeyTexts = texts;

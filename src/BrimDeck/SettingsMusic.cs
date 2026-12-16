@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -48,6 +49,17 @@ public sealed partial class SettingsWindow
     }
     private void StyleOptions(CompactStyle style)
     {
+        if (S.RemoteCompactOnly)
+        {
+            if (style == CompactStyle.Line) return;
+            SectionTitle(Loc.T("显示内容 · ", "Content · ") + StyleName(style));
+            Group(Toggle(Loc.T("显示键鼠电量", "Show keyboard and mouse batteries"), S.ShowsDevices(style), on =>
+            {
+                Change(s => { if (style == CompactStyle.Notch) s.NotchDevices = on; else s.CapsuleDevices = on; });
+            }, help: Loc.T("仅显示可读取电量的鼠标和键盘。", "Shows mice and keyboards that report a battery level.")));
+            return;
+        }
+
         SectionTitle(Loc.T("显示内容 · ", "Content · ") + StyleName(style));
         if (style == CompactStyle.Line)
         {
@@ -276,7 +288,7 @@ public sealed partial class SettingsWindow
         Group(KugouSwitch());
         SectionTitle("Apple Music");
         Group(Toggle(Loc.T("始终启用完整控制", "Always enable full control"), S.AppleMusicFullControl, v => Change(s => s.AppleMusicFullControl = v), S.MusicPage,
-            Loc.T("BrimDeck 启动后自动启用 Apple Music 的完整控制。", "Enables full control of Apple Music when BrimDeck starts.")));
+            Loc.T("SessionMonitor 启动后自动启用 Apple Music 的完整控制。", "Enables full control of Apple Music when SessionMonitor starts.")));
         // QQ Music is read through its own pipe; it has nothing to set.
         SectionTitle(Loc.T("QQ 音乐", "QQ Music"));
         PlayerNote(Loc.T("无需任何设置。", "Needs no setup."), last: true);

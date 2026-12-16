@@ -1,3 +1,4 @@
+# Modified by the SessionMonitor contributors.
 name: Publish Windows release
 # v1.2.0 publishes a release from a commit on main. v1.2.0-alpha.1 publishes a prerelease from a commit on dev, and
 # v1.2.0-beta.1 one from a commit on release/1.2.0, where the version is tested while dev moves on. The app only offers
@@ -82,7 +83,7 @@ jobs:
           $files = Get-ChildItem artifacts/releases -File | ForEach-Object FullName
           # @(...) keeps a single flag an array; a plain string would be splatted one character at a time.
           $kind = @(if ($prerelease) { '--prerelease' })
-          gh release create $env:RELEASE_TAG @files --target $env:RELEASE_COMMIT --title "BrimDeck $env:RELEASE_VERSION" --notes-file "releases/$env:RELEASE_VERSION.md" --draft @kind
+          gh release create $env:RELEASE_TAG @files --target $env:RELEASE_COMMIT --title "SessionMonitor $env:RELEASE_VERSION" --notes-file "releases/$env:RELEASE_VERSION.md" --draft @kind
           if ($LASTEXITCODE -ne 0) { throw 'Release upload failed.' }
           $latest = @(if (!$prerelease) { '--latest' })
           gh release edit $env:RELEASE_TAG --draft=false @latest
@@ -97,7 +98,7 @@ jobs:
         run: |
           gh release view beta-channel *> $null
           if ($LASTEXITCODE -ne 0) {
-              gh release create beta-channel --target $env:RELEASE_COMMIT --prerelease --latest=false --title 'Beta channel' --notes 'Points BrimDeck copies that receive beta updates to the newest beta. Download betas from their own releases.'
+              gh release create beta-channel --target $env:RELEASE_COMMIT --prerelease --latest=false --title 'Beta channel' --notes 'Points SessionMonitor copies that receive beta updates to the newest beta. Download betas from their own releases.'
               if ($LASTEXITCODE -ne 0) { throw 'The beta channel could not be created.' }
           }
           gh release upload beta-channel artifacts/releases/update.json --clobber

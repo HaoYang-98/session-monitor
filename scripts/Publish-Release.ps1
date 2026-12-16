@@ -1,3 +1,4 @@
+# Modified by the SessionMonitor contributors.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidatePattern('^\d+\.\d+\.\d+(-(alpha|beta)\.\d+)?$')][string]$Version,
@@ -22,15 +23,15 @@ try {
     $sensorsPath = "$publishPath-sensors"
     dotnet publish src/BrimDeck.Sensors/BrimDeck.Sensors.csproj -c Release -r win-x64 --self-contained true -p:Version=$Version -p:PublishSingleFile=true -p:PublishTrimmed=true -p:EnableCompressionInSingleFile=true -o $sensorsPath
     if ($LASTEXITCODE -ne 0) { throw 'Sensor service publish failed.' }
-    $sensors = Copy-Item -LiteralPath (Join-Path $sensorsPath 'BrimDeck.Sensors.exe') -Destination $outputPath -PassThru
+    $sensors = Copy-Item -LiteralPath (Join-Path $sensorsPath 'SessionMonitor.Sensors.exe') -Destination $outputPath -PassThru
     $sensorsSha256 = (Get-FileHash -LiteralPath $sensors.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
     dotnet publish src/BrimDeck/BrimDeck.csproj -c Release -r win-x64 --self-contained true -p:Version=$Version -p:PublishSingleFile=false -p:SensorsSha256=$sensorsSha256 -o $publishPath
     if ($LASTEXITCODE -ne 0) { throw 'Application publish failed.' }
     $iscc = & (Join-Path $PSScriptRoot 'Get-InnoSetup.ps1')
     & $iscc -qp "-dAppVersion=$Version" "-dSourceDir=$publishPath" "-o$outputPath" installer/BrimDeck.iss
     if ($LASTEXITCODE -ne 0) { throw 'Installer compilation failed.' }
-    $installer = Get-Item -LiteralPath (Join-Path $outputPath "BrimDeck-$Version-Setup.exe")
-    $portable = New-PortablePackage -SourceDir $publishPath -Destination (Join-Path $outputPath "BrimDeck-$Version-Portable-x64.zip")
+    $installer = Get-Item -LiteralPath (Join-Path $outputPath "SessionMonitor-$Version-Setup.exe")
+    $portable = New-PortablePackage -SourceDir $publishPath -Destination (Join-Path $outputPath "SessionMonitor-$Version-Portable-x64.zip")
     # The app reads update.json from the latest release and verifies the package against it before using it. file, size and
     # sha256 describe the installer, as every installed version expects; portable describes the zip for portable copies.
     $manifest = [ordered]@{

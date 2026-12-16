@@ -1,0 +1,11 @@
+SessionMonitor
+
+Based on BrimDeck by MoFeng2223 and the BrimDeck contributors
+https://github.com/MoFeng2223/BrimDeck
+
+SessionMonitor contributors modified the Windows application, remote session
+and quota collection, installers, tests, and documentation for this fork.
+The Git history records the original work and subsequent changes.
+
+The Apache License, Version 2.0, is in LICENSE. Bundled third-party attribution
+is in src/BrimDeck/ThirdPartyNotices.txt, copied beside the Windows application.

@@ -1,8 +1,11 @@
+# Modified by the SessionMonitor contributors.
 # .NET build output
 [Bb]in/
 [Oo]bj/
 artifacts/
 .artifacts/
+__pycache__/
+*.pyc
 
 # Local environment variables
 .env
@@ -39,3 +42,8 @@ output/
 
 # Local development notes: architecture, design decisions, plans, release steps
 dev-docs/
+
+# Local application and Codex credentials
+settings.json
+secrets.dat
+auth.json

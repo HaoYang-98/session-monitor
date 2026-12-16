@@ -1,3 +1,4 @@
+<!-- Modified by the SessionMonitor contributors. -->
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>Exe</OutputType>
@@ -48,5 +49,9 @@
     <Compile Include="..\..\src\BrimDeck\IslandBorder.cs" Link="IslandBorder.cs" />
     <Compile Include="..\..\src\BrimDeck\IslandDecor.cs" Link="IslandDecor.cs" />
     <Compile Include="..\..\src\BrimDeck\PageToolTips.cs" Link="PageToolTips.cs" />
+    <Compile Include="..\..\src\BrimDeck\RemoteDashboardPanel.cs" Link="RemoteDashboardPanel.cs" />
+    <Compile Include="..\..\src\BrimDeck\RemoteDashboardStatusPanel.cs" Link="RemoteDashboardStatusPanel.cs" />
+    <Compile Include="..\..\src\BrimDeck\RemoteDashboardScrollViewer.cs" Link="RemoteDashboardScrollViewer.cs" />
+    <Compile Include="..\..\src\BrimDeck\SettingsNavigation.cs" Link="SettingsNavigation.cs" />
   </ItemGroup>
 </Project>

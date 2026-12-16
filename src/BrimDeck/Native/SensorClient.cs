@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Buffers;
 using System.ComponentModel;
 using System.Diagnostics;
@@ -63,7 +64,7 @@ internal sealed class SensorClient
         try
         {
             // Identification: whoever answers on the pipe's name may learn who asks, never act as them.
-            using var pipe = new NamedPipeClientStream(".", "BrimDeck.Sensors", PipeDirection.InOut, PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
+            using var pipe = new NamedPipeClientStream(".", "SessionMonitor.Sensors", PipeDirection.InOut, PipeOptions.Asynchronous, TokenImpersonationLevel.Identification);
             pipe.Connect(connect);
             pipe.Write("read\n"u8);
             pipe.Flush();

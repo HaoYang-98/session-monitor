@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.IO;
 using System.Runtime.InteropServices;
 using System.Windows;
@@ -83,16 +84,18 @@ public partial class App : Application
         Resources[SystemParameters.VerticalScrollBarWidthKey] = 7.0;
         var suffix = Environment.UserName;
         var eventName = "Local\\BrimDeck.Settings." + suffix;
-        _mutex = new Mutex(true, "Local\\BrimDeck.Instance." + suffix, out var first);
+        _mutex = new Mutex(true, "Local\\SessionMonitor.Instance." + suffix, out var first);
         if (!first)
         {
             try { using var existing = EventWaitHandle.OpenExisting(eventName); existing.Set(); } catch (WaitHandleCannotBeOpenedException) { }
             Shutdown(); return;
         }
-        SetCurrentProcessExplicitAppUserModelID("BrimDeck.Desktop");
+        SetCurrentProcessExplicitAppUserModelID("SessionMonitor.Desktop");
         RecordCrashes();
-        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BrimDeck");
+        var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SessionMonitor");
         Store = new SettingsStore(folder); Settings = Store.Load();
+        bool remotePresetApplied = Settings.ApplyRemoteCompactPreset();
+        remotePresetApplied |= Settings.ApplyRemotePanelLayoutPreset();
         // Before anything is read: a reading left unanswered when the last run ended stops now (SensorGuard).
         SensorGuard.Start(folder);
         UseLanguage();
@@ -101,7 +104,7 @@ public partial class App : Application
         // "跟随系统" follows the Windows app theme while BrimDeck runs.
         Microsoft.Win32.SystemEvents.UserPreferenceChanged += SystemThemeChanged;
         // The language a first start takes from Windows is kept, even if the display language changes later.
-        if (Store.IsFirstStart) FlushSettings();
+        if (Store.IsFirstStart || remotePresetApplied) FlushSettings();
         try
         {
             Settings.LaunchAtStartup = StartupRegistration.IsEnabled();
@@ -116,12 +119,13 @@ public partial class App : Application
         Usage = new UsageService(new DesktopSources(), secrets: Secrets, quotaCache: Path.Combine(folder, ClaudeQuotaCache.FileName),
             kimiQuotaCache: Path.Combine(folder, KimiQuotaCache.FileName), cursorPriceCache: Path.Combine(folder, CursorPrices.FileName));
         WindowDrags = new WindowDrags();
-        Shelf = new ShelfService(folder, Dispatcher); Shelf.Apply(Settings);
+        Shelf = new ShelfService(folder, Dispatcher);
+        if (!Settings.RemoteCompactOnly) Shelf.Apply(Settings);
         Deck = new MainWindow(this); MainWindow = Deck;
         Displays = Native.Displays.Current(); AssignDisplays();
         Deck.Show();
         InitializeHotkeys();
-        StartBackgroundUpdates();
+        if (!Settings.RemoteCompactOnly) StartBackgroundUpdates();
         // Only for a user who has the monitor page with its power line: the rest never open it.
         if (Settings.MonitorPage && Settings.MonitorPower) PowerWarm.Start(Dispatcher);
         WarmSettingsWriter();
@@ -133,13 +137,13 @@ public partial class App : Application
         _listener = ThreadPool.RegisterWaitForSingleObject(_settingsEvent, (_, _) => Dispatcher.BeginInvoke(ShowFromRelaunch), null, Timeout.Infinite, false);
         if (e.Args.Contains("--settings")) OpenSettings();
         // A portable update that kept this version says why on the About page.
-        else if (Updates.RestartFailed) OpenUpdateSettings();
+        else if (!Settings.RemoteCompactOnly && Updates.RestartFailed) OpenUpdateSettings();
     }
     // A resident app must not vanish without a trace. Unhandled errors are appended to crash.log in the data folder;
     // errors on the UI thread are logged and the app keeps running, and unobserved task errors are only logged.
     private void RecordCrashes()
     {
-        var log = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BrimDeck", "crash.log");
+        var log = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "SessionMonitor", "crash.log");
         void Write(object error)
         {
             try
@@ -201,10 +205,12 @@ public partial class App : Application
         }
         if (_settingsWindow.WindowState == WindowState.Minimized) _settingsWindow.WindowState = WindowState.Normal;
         _settingsWindow.Activate();
-        _ = notes ? _settingsWindow.ShowReleaseNotesAsync() : update ? _settingsWindow.ShowUpdateNoticeAsync() : _settingsWindow.CheckUpdatesOnOpenAsync();
+        if (!Settings.RemoteCompactOnly)
+            _ = notes ? _settingsWindow.ShowReleaseNotesAsync() : update ? _settingsWindow.ShowUpdateNoticeAsync() : _settingsWindow.CheckUpdatesOnOpenAsync();
     }
     public void UpdateSettings(DeckSettings settings)
     {
+        if (Settings.RemoteCompactOnly) settings.ApplyRemoteCompactPreset();
         foreach (var previous in Settings.Apps)
         {
             var next = settings.Entry(previous.InstanceId);
@@ -221,7 +227,7 @@ public partial class App : Application
         // A new collapsed style morphs every panel's surface into its form (MainWindow.MorphShape).
         bool styleChanged = settings.Style != Settings.Style;
         settings.Normalize(); Settings = settings;
-        Shelf.Apply(settings);
+        if (!settings.RemoteCompactOnly) Shelf.Apply(settings);
         ApplyHotkeys();
         ApplyTray();
         // A panel whose collapsed row changes asks again as it is built (PresentMonitor).
@@ -369,7 +375,7 @@ public partial class App : Application
         // The settings page is not read for with the display off, as a panel is not (its own demand drops then).
         var demand = _devicePages.Count + _deviceStrips.Count > 0 || _deviceSettings && !DisplayPower.Off ? DeviceDemand.Watch : DeviceDemand.None;
         if (Exiting || Devices is null && demand == DeviceDemand.None) return;
-        if (Devices is null) { Devices = new DeviceBatteries(Dispatcher); Devices.Changed += DeviceBatteriesChanged; }
+        if (Devices is null) { Devices = new DeviceBatteries(Dispatcher, Settings.RemoteCompactOnly); Devices.Changed += DeviceBatteriesChanged; }
         Devices.SetDemand(demand);
     }
     // The settings' devices page lists what is connected, so it reads the devices while it is open.

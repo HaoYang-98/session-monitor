@@ -1,4 +1,5 @@
-﻿# Extracts a portable test copy into a folder whose name has Chinese characters and a space, then updates it through
+﻿# Modified by the SessionMonitor contributors.
+# Extracts a portable test copy into a folder whose name has Chinese characters and a space, then updates it through
 # AppUpdates twice: first with one of its files held open, so the helper must put every old file back and start the old
 # version again, then normally, so the new version replaces the files and starts. A unique AppId, data folder and mutex
 # keep the test away from the user's BrimDeck and settings; nothing is registered, so nothing needs removing afterwards.
@@ -19,7 +20,7 @@ $userFile = Join-Path $appPath 'user-note.txt'
 $result = Join-Path $testRoot 'result.txt'
 
 function Assert($condition, $message) { if (!$condition) { throw "FAIL $message" }; Write-Output "PASS $message" }
-function ListedFiles { @(Get-Content -LiteralPath (Join-Path $appPath 'BrimDeck.portable') -Encoding utf8) }
+function ListedFiles { @(Get-Content -LiteralPath (Join-Path $appPath 'SessionMonitor.portable') -Encoding utf8) }
 # Starts the test copy, waits for it to exit and for the copy it leaves running (the helper's restart) to write its result.
 function RunUpdate {
     if (Test-Path -LiteralPath $result) { Remove-Item -LiteralPath $result }
@@ -46,14 +47,14 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Test publish failed.' }
         # A file that only the old version ships shows whether the update removes files the new version no longer lists.
         if ($version -eq '0.1.0') { Set-Content -LiteralPath (Join-Path $publish 'only-in-0.1.0.txt') -Value 'old' }
-        $zip = Join-Path $testRoot $(if ($version -eq '0.1.0') { 'initial.zip' } else { "feed/BrimDeck-$version-Portable-x64.zip" })
+        $zip = Join-Path $testRoot $(if ($version -eq '0.1.0') { 'initial.zip' } else { "feed/SessionMonitor-$version-Portable-x64.zip" })
         New-PortablePackage -SourceDir $publish -Destination $zip -Folder $folderName | Out-Null
     }
     # Portable copies never download the installer, but the manifest always names one.
-    $setup = Join-Path $testRoot 'feed/BrimDeck-0.1.1-Setup.exe'
+    $setup = Join-Path $testRoot 'feed/SessionMonitor-0.1.1-Setup.exe'
     Set-Content -LiteralPath $setup -Value 'installer'
-    $zip = Get-Item -LiteralPath (Join-Path $testRoot 'feed/BrimDeck-0.1.1-Portable-x64.zip')
-    $manifest = [ordered]@{ version = '0.1.1'; notes = 'Update test'; file = 'BrimDeck-0.1.1-Setup.exe'; size = (Get-Item -LiteralPath $setup).Length
+    $zip = Get-Item -LiteralPath (Join-Path $testRoot 'feed/SessionMonitor-0.1.1-Portable-x64.zip')
+    $manifest = [ordered]@{ version = '0.1.1'; notes = 'Update test'; file = 'SessionMonitor-0.1.1-Setup.exe'; size = (Get-Item -LiteralPath $setup).Length
         sha256 = (Get-FileHash -LiteralPath $setup -Algorithm SHA256).Hash.ToLowerInvariant()
         portable = [ordered]@{ file = $zip.Name; size = $zip.Length; sha256 = (Get-FileHash -LiteralPath $zip.FullName -Algorithm SHA256).Hash.ToLowerInvariant() } }
     [IO.File]::WriteAllText((Join-Path $testRoot 'feed/update.json'), ($manifest | ConvertTo-Json), [Text.UTF8Encoding]::new($false))

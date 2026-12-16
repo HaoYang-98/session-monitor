@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Globalization;
 using System.Windows;
 using System.Windows.Data;
@@ -16,8 +17,22 @@ public partial class MainWindow
 
     private void InitializeScale()
     {
-        // The content is as wide as the island before the scale, so drawn at the scale it fills the island as the island moves.
-        ExpandedContent.SetBinding(WidthProperty, new Binding(nameof(ActualWidth)) { Source = Island, Converter = _unscaled });
+        FitExpandedContentWidth();
+    }
+
+    private bool StableRemoteText => Settings.RemoteCompactOnly || CurrentPage == DeckPage.RemoteCodex;
+
+    private void FitExpandedContentWidth()
+    {
+        // Keep the remote toolbar, labels and viewport laid out at their final page width.
+        // Binding them to the animated surface resized the text on every opening frame.
+        if (_frame.Across || StableRemoteText)
+        {
+            BindingOperations.ClearBinding(ExpandedContent, WidthProperty);
+            ExpandedContent.Width = _pageWidth;
+        }
+        else if (BindingOperations.GetBindingExpression(ExpandedContent, WidthProperty) is null)
+            ExpandedContent.SetBinding(WidthProperty, new Binding(nameof(ActualWidth)) { Source = Island, Converter = _unscaled });
     }
 
     // Takes the scale from the settings; ApplySettings calls it before it sizes the window.
@@ -27,7 +42,7 @@ public partial class MainWindow
         if (scale == _scale) return;
         _scale = scale; _unscaled.Scale = scale;
         UI.Scale(ExpandedContent, scale);
-        // On a side edge the width is set by SetExpanded instead (MainWindow.Edge.cs).
+        // Fixed-width pages need no animated-width binding update.
         BindingOperations.GetBindingExpression(ExpandedContent, WidthProperty)?.UpdateTarget();
     }
 

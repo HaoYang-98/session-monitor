@@ -1,4 +1,5 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+﻿<!-- Modified by the SessionMonitor contributors. -->
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
@@ -13,11 +14,14 @@
     <EmbeddedResource Include="Templates\theme-template.json" LogicalName="BrimDeck.Core.Templates.theme-template.json" />
     <!-- Release notes for the What's new window; see ReleaseHistory. The file name is the version. -->
     <EmbeddedResource Include="..\..\releases\*.md" LogicalName="BrimDeck.Core.Releases.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\tools\remote-codex\agent.py" LogicalName="BrimDeck.RemoteCodex.agent.py" />
+    <EmbeddedResource Include="..\..\tools\remote-codex\install.sh" LogicalName="BrimDeck.RemoteCodex.install.sh" />
   </ItemGroup>
 
   <ItemGroup>
     <PackageReference Include="Jint" Version="4.16.3" />
     <PackageReference Include="ZstdSharp.Port" Version="0.8.8" />
+    <PackageReference Include="SSH.NET" Version="2026.0.0" />
   </ItemGroup>
 
 </Project>

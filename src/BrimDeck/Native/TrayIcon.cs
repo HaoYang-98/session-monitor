@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Media;
@@ -26,7 +27,7 @@ public sealed class TrayIcon : IDisposable
         var hwnd = new WindowInteropHelper(owner).Handle;
         _source = HwndSource.FromHwnd(hwnd); _source.AddHook(Hook);
         _data = new NOTIFYICONDATA { Size = Marshal.SizeOf<NOTIFYICONDATA>(), Window = hwnd, Id = 1, Flags = 1 | 2 | 4, CallbackMessage = Callback,
-            Icon = LoadTrayIcon(out _ownsIcon), Tip = "BrimDeck", Info = "", InfoTitle = "" };
+            Icon = LoadTrayIcon(out _ownsIcon), Tip = "SessionMonitor", Info = "", InfoTitle = "" };
         Shell_NotifyIcon(0, ref _data);
     }
     private bool _ownsIcon;

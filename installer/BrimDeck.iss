@@ -1,8 +1,9 @@
-﻿; BrimDeck installer. Build it with scripts/Publish-Release.ps1, which passes AppVersion and SourceDir.
+﻿; Modified by the SessionMonitor contributors.
+; SessionMonitor installer. Build it with scripts/Publish-Release.ps1, which passes AppVersion and SourceDir.
 ; The other defines exist so scripts/Test-AppUpdate.ps1 can install an isolated copy under its own identity.
 ;
 ; Install:   install mode (current user / all users) -> folder -> Install -> finished page with
-;            "create desktop shortcut" and "run BrimDeck". The Start menu shortcut is always created.
+;            "create desktop shortcut" and "run SessionMonitor". The Start menu shortcut is always created.
 ; Update:    the installed version is uninstalled first (keeping data), then the new one is installed.
 ; Uninstall: one dialog with an unchecked "delete user data" box -> uninstall -> "uninstalled" message.
 
@@ -20,28 +21,28 @@
 #endif
 ; Must match GitHubUpdates.InstallerAppId. Never change it, or updates install a second copy.
 #ifndef AppId
-  #define AppId "9D9AD6ED-CF62-4527-A587-6DBE94A74B9E"
+  #define AppId "EFBC6370-7834-4804-B3DC-752CBAD1B474"
 #endif
 #ifndef AppName
-  #define AppName "BrimDeck"
+  #define AppName "SessionMonitor"
 #endif
 #ifndef MainExe
-  #define MainExe "BrimDeck.exe"
+  #define MainExe "SessionMonitor.exe"
 #endif
 ; Settings, secrets and caches. Installing and updating never touch this folder; uninstalling deletes it on request.
 #ifndef DataDir
-  #define DataDir "{localappdata}\BrimDeck"
+  #define DataDir "{localappdata}\SessionMonitor"
 #endif
-; The app holds Local\BrimDeck.Instance.<user name> while it runs (App.OnStartup).
+; The app holds Local\SessionMonitor.Instance.<user name> while it runs (App.OnStartup).
 #ifndef MutexPrefix
-  #define MutexPrefix "BrimDeck.Instance."
+  #define MutexPrefix "SessionMonitor.Instance."
 #endif
 ; Value the app writes under HKCU\...\Run for launch at startup (StartupRegistration).
 #ifndef RunValue
-  #define RunValue "BrimDeck"
+  #define RunValue "SessionMonitor"
 #endif
 #ifndef AppUserModelId
-  #define AppUserModelId "BrimDeck.Desktop"
+  #define AppUserModelId "SessionMonitor.Desktop"
 #endif
 #ifndef Compression
   #define Compression "lzma2/max"
@@ -53,11 +54,11 @@ AppId={{{#AppId}}
 AppName={#AppName}
 AppVersion={#AppVersion}
 AppVerName={#AppName} {#AppVersion}
-AppPublisher=MoFeng2223
-AppPublisherURL=https://github.com/MoFeng2223/BrimDeck
-AppSupportURL=https://github.com/MoFeng2223/BrimDeck/issues
-AppUpdatesURL=https://github.com/MoFeng2223/BrimDeck/releases
-AppCopyright=Copyright (C) MoFeng2223
+AppPublisher=HaoYang-98
+AppPublisherURL=https://github.com/HaoYang-98/session-monitor
+AppSupportURL=https://github.com/HaoYang-98/session-monitor/issues
+AppUpdatesURL=https://github.com/HaoYang-98/session-monitor/releases
+AppCopyright=BrimDeck contributors and SessionMonitor contributors
 VersionInfoVersion={#FileVersion}
 UninstallDisplayName={#AppName}
 UninstallDisplayIcon={app}\{#MainExe}
@@ -528,7 +529,7 @@ procedure RemoveSensorService;
 var
   Code: Integer;
 begin
-  if RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Services\BrimDeckSensors') and FileExists(ExpandConstant('{app}\{#MainExe}')) then
+  if RegKeyExists(HKLM, 'SYSTEM\CurrentControlSet\Services\SessionMonitorSensors') and FileExists(ExpandConstant('{app}\{#MainExe}')) then
     ShellExec('runas', ExpandConstant('{app}\{#MainExe}'), '--sensor-service remove', '', SW_HIDE, ewWaitUntilTerminated, Code);
 end;
 

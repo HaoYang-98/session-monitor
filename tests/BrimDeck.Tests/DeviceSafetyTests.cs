@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using BrimDeck.Core;
 
 // What the devices layer must not do to hardware or to the vendors' own software, through the real protocol and matching code:
@@ -31,7 +32,7 @@ static class DeviceSafetyTests
             && Aside(Dongles.VaxeeVendor, "VAXEE Mouse Config.exe") && !Aside(Dongles.VaxeeVendor, "EndgameGear.exe")
             && Aside(Dongles.InphicVendor, "InphicDriver.exe") && Aside(Dongles.InphicWireless, "英菲克驱动.exe") && !Aside(Dongles.InphicVendor, "Razer Synapse.exe"));
         check("Vendor software: the one-step brands and HID++ never stand aside",
-            VendorSoftware.BrandOf(Hidpp.Vendor) is null && VendorSoftware.BrandOf(Dongles.AtkVendor) is null && VendorSoftware.BrandOf(Dongles.VgnVendor) is null
+            VendorSoftware.BrandOf(Hidpp.Vendor) is null && VendorSoftware.BrandOf(Dongles.AtkVendor) is null && VendorSoftware.BrandOf(0x320F) is null
             && VendorSoftware.BrandOf(Dongles.MchoseVendor) is null && VendorSoftware.BrandOf(0x054C) is null);
         // The brands' vendor ids are the ones their readers are chosen by, so no reader of a two-step brand escapes the check.
         check("Vendor software: every two-step reader's vendor is covered",
@@ -79,10 +80,15 @@ static class DeviceSafetyTests
             Dongles.Find(0x373B, 0x1119, 0xFF02, "", 0) is null && Dongles.Find(0x373B, 0x111A, 0xFF01, "", 0) is null && Dongles.Find(0x373B, 0x1120, 0xFF04, "", 0) is null);
 
         // The vendors' own ids keep their readers.
-        check("Requests: ATK's BitMouse page, VGN's keyboard, Endgame Gear and VAXEE are still read",
-            Dongles.Find(0x373B, 0x1001, 0xFF05, "", 0) == Dongles.Protocol.BitMouse && Dongles.Find(0x320F, 0x5088, 0xFF1C, "", 0) == Dongles.Protocol.Vgn
-            && Dongles.Find(0x320F, 0x5089, 0xFF1C, "", 0) is null && Dongles.Find(0x3367, 0x1234, 0xFF01, "", 0) == Dongles.Protocol.Endgame
+        check("Requests: ATK's BitMouse page, Endgame Gear and VAXEE are still read",
+            Dongles.Find(0x373B, 0x1001, 0xFF05, "", 0) == Dongles.Protocol.BitMouse
+            && Dongles.Find(0x3367, 0x1234, 0xFF01, "", 0) == Dongles.Protocol.Endgame
             && Dongles.Find(0x3057, 0x1234, 0xFF05, "", 0) == Dongles.Protocol.Vaxee);
+        check("Requests: the shared Rainy 75 and VGN receiver is skipped regardless of its product string",
+            Dongles.IsSharedKeyboardReceiver((0x320F, 0x5088))
+            && !Dongles.IsSharedKeyboardReceiver((0x320F, 0x5089)) && !Dongles.IsSharedKeyboardReceiver((0x373B, 0x5088))
+            && new[] { "", "Rainy 75", "VGN Keyboard" }.All(name =>
+                Dongles.Find(0x320F, 0x5088, 0xFF1C, name, 0, iface: 2, usage: 0x92, inputLength: 64, outputLength: 64) is null));
         check("Requests: Inphic by product on its cable, by vendor on its receiver, both only with the 33-byte report",
             Dongles.Find(0x248A, 0x5B2E, 0xFF00, "", 33) == Dongles.Protocol.Inphic && Dongles.Find(0x248A, 0x5B2E, 0xFF00, "", 8) is null
             && Dongles.Find(0x248A, 0x0001, 0xFF00, "", 33) is null && Dongles.Find(0x249A, 0x0123, 0xFF00, "", 33) == Dongles.Protocol.Inphic

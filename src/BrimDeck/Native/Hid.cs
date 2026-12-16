@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.ComponentModel;
 using System.IO;
 using System.Runtime.InteropServices;
@@ -70,6 +71,17 @@ internal static class Hid
         var match = System.Text.RegularExpressions.Regex.Match(path, @"vid[_&][0-9a-f]*?([0-9a-f]{4})[_&]pid[_&]([0-9a-f]{4})", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
         return match.Success ? (Convert.ToInt32(match.Groups[1].Value, 16), Convert.ToInt32(match.Groups[2].Value, 16)) : (0, 0);
     }
+
+    // Compare interface instances first. A receiver can expose several collections, or share its IDs with another receiver.
+    public static string[] RemovedUsbIds(IEnumerable<string> before, IEnumerable<string> after) =>
+        before.Except(after, StringComparer.OrdinalIgnoreCase)
+            .Where(path => path.StartsWith(@"\\?\hid#vid_", StringComparison.OrdinalIgnoreCase) && !IsBluetooth(path))
+            .Select(Ids)
+            .Where(ids => ids.Vendor != 0 && ids.Product != 0)
+            .Distinct()
+            .Select(ids => $"VID_{ids.Vendor:X4}&PID_{ids.Product:X4}")
+            .Order(StringComparer.Ordinal)
+            .ToArray();
 
     // Whether a path is a collection reached through Bluetooth (classic or LE) rather than USB.
     public static bool IsBluetooth(string path) => path.Contains("{00001124-", StringComparison.OrdinalIgnoreCase) || path.Contains("{00001812-", StringComparison.OrdinalIgnoreCase)

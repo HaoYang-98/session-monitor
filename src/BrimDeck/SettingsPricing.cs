@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Globalization;
 using System.Windows;
 using System.Windows.Automation;
@@ -118,7 +119,7 @@ public sealed partial class SettingsWindow
         bool adding=model is null;
         var dialog=new Window {Title=adding?Loc.T("添加模型", "Add model"):Loc.T("编辑模型价格", "Edit model price"),Owner=this,Width=500,SizeToContent=SizeToContent.Height,ResizeMode=ResizeMode.NoResize,
             WindowStartupLocation=WindowStartupLocation.CenterOwner,Background=UI.Brush(Surface),Foreground=UI.Brush(TextPrimary),FontFamily=UI.PanelFont,ShowInTaskbar=false};
-        dialog.Resources.MergedDictionaries.Add(new ResourceDictionary {Source=new Uri("/BrimDeck;component/SettingsResources.xaml",UriKind.Relative)});_palette.Apply(dialog.Resources);
+        dialog.Resources.MergedDictionaries.Add(new ResourceDictionary {Source=new Uri("/SessionMonitor;component/SettingsResources.xaml",UriKind.Relative)});_palette.Apply(dialog.Resources);
         void UpdateDialogTheme()
         {
             _palette.Apply(dialog.Resources);dialog.Background=UI.Brush(Surface);dialog.Foreground=UI.Brush(TextPrimary);

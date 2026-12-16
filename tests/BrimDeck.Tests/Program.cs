@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Text.Json;
 using BrimDeck.Core;
 
@@ -13,6 +14,16 @@ var root = Path.Combine(Path.GetTempPath(), "BrimDeck-Tests-" + Guid.NewGuid().T
 Directory.CreateDirectory(root);
 try
 {
+    await RemoteCodexTests.Run(root, Check);
+    await BarkPushTests.Run(root, Check);
+    await RemoteSshTests.Run(Check);
+    if (args.Contains("--remote-codex"))
+    {
+        SystemMonitorTests.Run(Check);
+        DevicesPageTests.Run(Check);
+        Console.WriteLine($"Passed {passed} remote Codex and page regression checks.");
+        return;
+    }
     await PiUsageTests.Run(root, Check);
     ModelUsageTests.Run(Check);
     AntigravityUsageTests.Run(root, Check);

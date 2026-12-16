@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Globalization;
 using System.Windows;
 using BrimDeck.Core;
@@ -696,7 +697,7 @@ internal sealed class QuotaCarousel : GlideCarousel
     // flowing: the window as wide as the room gives it, not whole rings (the surface is being dragged; CompactSpacing.ShareFlowing),
     // with the ring it cuts faded over cut DIPs; nothing glides then.
     public QuotaCarousel(IReadOnlyList<(double Used, double? Inner, string Color, string Tip, string Letter)> items, double size, double thickness, double rowScale, double gap, int count, double edge,
-        TimeSpan elapsed = default, bool animate = true, double? flowing = null, double cut = 0)
+        TimeSpan elapsed = default, bool animate = true, double? flowing = null, double cut = 0, Func<int, Grid>? ringFactory = null)
     {
         // Ring positions, the window and the travel all use whole device pixels. Layout rounding would otherwise widen each gap
         // at 150 % and carry the last ring into the edge fade.
@@ -713,7 +714,7 @@ internal sealed class QuotaCarousel : GlideCarousel
         _strip = new Canvas { Width = items.Count * step, Height = size, RenderTransform = new TranslateTransform() };
         for (int i = 0; i < items.Count; i++)
         {
-            var ring = Ring(items[i], size, thickness, rowScale);
+            var ring = ringFactory?.Invoke(i) ?? Ring(items[i], size, thickness, rowScale);
             Canvas.SetLeft(ring, edge + i * step); _strip.Children.Add(ring);
         }
         // A Canvas measures the strip at its full width. Inside the Grid the strip would be

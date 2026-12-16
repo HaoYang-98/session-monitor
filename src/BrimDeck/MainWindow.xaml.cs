@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -123,6 +124,7 @@ public partial class MainWindow : Window
         InitializeMonitor();
         InitializeShelf();
         InitializeDevices();
+        InitializeRemoteCodex();
         InitializeResize();
         InitializeScale();
         InitializeShadow();
@@ -256,7 +258,7 @@ public partial class MainWindow : Window
         WindowsHost.SetCapturable(this, Settings.WindowCapture);
         // Made ordinary, at startup too, the panel goes beneath the window in use like a closed one.
         if (Topmost != Settings.AlwaysOnTop) { Topmost = Settings.AlwaysOnTop; if (!Topmost && !_expanded) _host.Front(false); }
-        if (!Settings.QuotaAlerts && _alert is not null) ClearAlert();
+        if ((!Settings.QuotaAlerts || Settings.RemoteCompactOnly) && _alert is not null) ClearAlert();
         ApplySyncSchedule();
         ApplyMusicSettings();
         ApplySecondClock();
@@ -280,7 +282,7 @@ public partial class MainWindow : Window
         // monitor, with room on either side for the resize grips just outside them (ResizeGrips). The notch and the capsule may be
         // as wide as the monitor, so the window is as wide as the monitor too. Only Island animates.
         var largest = DeckPages.Largest(Settings);
-        largest = (Math.Max(largest.Width, PageMaxWidth), Math.Max(largest.Height, DeckPages.MaxHeight));
+        largest = (Math.Max(largest.Width, PageMaxWidth), Math.Max(largest.Height, Settings.RemoteCodexPage ? DeckPages.RemoteMaxHeight : DeckPages.MaxHeight));
         double widestSurface = Enum.GetValues<CompactStyle>().Max(style => CollapsedGeometry.WidthRange(style, MonitorBoundsDip, WorkDip, _scale).Max);
         // In the edge's frame: on a side edge a page's height runs along the edge and its width away from it.
         // The window starts at the monitor top (the frame's edge). A capsule's panel can start lower (at the top of a top taskbar's work area, or
@@ -498,7 +500,7 @@ public partial class MainWindow : Window
         Compact.Width = Collapsed.ContentWidth;
         Compact.Height = Math.Max(0, 26 * Collapsed.Scale);
         ApplyCompactGeometry(Collapsed);
-        LayoutCompactAlert(Collapsed, _alert is not null);
+        LayoutCompactAlert(Collapsed, _alert is not null && !Settings.RemoteCompactOnly);
     }
     // Brings the surface, its layers, the shadow and every cached piece of content up to the current panel theme. XAML styles
     // follow the theme by themselves (DynamicResource); what code built with the old colors is built again by the renders that
@@ -535,6 +537,8 @@ public partial class MainWindow : Window
         System.Windows.Automation.AutomationProperties.SetName(ShelfPageButton, Loc.T("剪贴板与文件中转", "Clipboard and file transfer"));
         System.Windows.Automation.AutomationProperties.SetName(ShelfSearchButton, Loc.T("搜索剪贴板与文件中转", "Search the clipboard and file transfer"));
         System.Windows.Automation.AutomationProperties.SetName(DevicesPageButton, Loc.T("设备电量", "Device batteries"));
+        System.Windows.Automation.AutomationProperties.SetName(RemoteCodexPageButton, Loc.T("远程 Codex", "Remote Codex"));
+        RemoteCodexPageButton.ToolTip = Loc.T("远程 Codex", "Remote Codex");
         System.Windows.Automation.AutomationProperties.SetName(MusicPageButton, Loc.T("音乐", "Music"));
         System.Windows.Automation.AutomationProperties.SetName(SettingsButton, Loc.T("设置", "Settings"));
     }
@@ -559,6 +563,7 @@ public partial class MainWindow : Window
     {
         var fade = RowFadeStart();
         CompactRings.Children.Clear(); CompactAlert.Children.Clear();
+        foreach (var motion in _remoteMotions) motion.Dispose(); _remoteMotions.Clear();
         CompactRings.HorizontalAlignment = HorizontalAlignment.Center;
         if (_quotaCarousel is not null) { _quotaElapsed = _quotaCarousel.Elapsed; _quotaCarousel.SetRunning(false, false); }
         if (_stripCarousel is not null) { _stripElapsed = _stripCarousel.Elapsed; _stripCarousel.SetRunning(false, false); }
@@ -567,7 +572,7 @@ public partial class MainWindow : Window
         foreach (var reading in _columnReadings) reading.SetRunning(false, false);
         _compactEqualizer = null; _compactMarquee = null; _quotaCarousel = null; _stripCarousel = null; _compactClock = null; _compactStrip = null;
         _columnCarousel = null; _columnReadings.Clear(); _columnStrips.Clear();
-        if (_alert is not null)
+        if (_alert is not null && !Settings.RemoteCompactOnly)
         {
             CompactAlert.Visibility = Visibility.Visible; CompactRings.Visibility = Visibility.Collapsed;
             // LayoutCompactAlert (MainWindow.CompactLayout.cs) builds the alert row from _alert and sizes it for the shape.
@@ -578,7 +583,8 @@ public partial class MainWindow : Window
         }
         CompactAlert.Visibility = Visibility.Collapsed; CompactRings.Visibility = Visibility.Visible;
         // A notch on a side edge stands its content in a column (MainWindow.CompactColumn.cs).
-        if (CompactColumnMode) RenderCompactColumn(); else RenderCompactMusic();
+        if (Settings.RemoteCompactOnly) RenderRemoteCompactRings();
+        else if (CompactColumnMode) RenderCompactColumn(); else RenderCompactMusic();
         ApplyCollapsedLayout();
         RowFadeRun(fade);
     }
@@ -613,7 +619,7 @@ public partial class MainWindow : Window
     // appear later when the panel shows again.
     private void ShowAlert(CompactAlertInfo alert)
     {
-        if (IsSuppressed) return;
+        if (IsSuppressed || Settings.RemoteCompactOnly) return;
         _alert = alert; _alertTimer.Stop(); _alertTimer.Start();
         RenderCompact();
         if (!_expanded && !IsSuppressed) SetExpanded(false);
@@ -640,6 +646,7 @@ public partial class MainWindow : Window
 
     // The panel's last opening or closing, so that one turned back part way can tell (motion-review F1, F2).
     private readonly MoveTurn _turn = new();
+    private int _contentRevealVersion;
     // keyboard: a hotkey or Escape asked for it (motion-review C4), so the move is quicker and has no give.
     public void SetExpanded(bool expanded, bool instant = false, bool keyboard = false)
     {
@@ -696,8 +703,7 @@ public partial class MainWindow : Window
         // The boot circle is still jumping: do not grow the island to the collapsed size under its lift.
         if (!expanded && KeepBootDot(shape)) return;
         Island.BorderThickness = new Thickness(0);
-        // On a side edge the page keeps its width as well (MainWindow.Edge.cs).
-        if (across) ExpandedContent.Width = _pageWidth;
+        FitExpandedContentWidth();
         ExpandedContent.Height = pageHeight;
         // The page and its header start headerExtra below the panel's top edge. The header row keeps its own height, so its
         // controls keep their size tier. Collapsing keeps the offset the content had, so it fades out without moving.
@@ -782,10 +788,36 @@ public partial class MainWindow : Window
         // Booting does not use that give: Bounce on Margin and Height would bob the whole capsule or line after the round
         // dot has already finished its jumps (the notch sits at the top edge, so the same overshoot is barely seen).
         // A move the keyboard asked for lands without the give (motion-review C4).
-        bool bounce = !booting && expanded && !reshaping && !keyboard && duration > 0 && HasRoomToBounce(width, height, left, gap);
+        // The remote dashboard opens without overshoot: even the small spring rebound is
+        // visible as a shake beside the static session list, especially at higher display scales.
+        bool bounce = !Settings.RemoteCompactOnly && CurrentPage != DeckPage.RemoteCodex && !booting && expanded && !reshaping && !keyboard && duration > 0 && HasRoomToBounce(width, height, left, gap);
         IEasingFunction easeOut = Soft.Out, easeInOut = Soft.InOut, corners = morphing ? Soft.Follow : reshaping ? Soft.InOut : expanded || booting ? Soft.Out : Soft.Drawer;
         IEasingFunction settle = bounce ? Soft.Bounce : corners;
-        Animate(ExpandedContent, OpacityProperty, expanded ? 1 : 0, duration, content, easeOut, () => { if (!_expanded) ExpandedContent.Visibility = Visibility.Hidden; });
+        int revealVersion = ++_contentRevealVersion;
+        Action? revealContent = null;
+        if (StableRemoteText && expanded && duration > 0)
+        {
+            // Text is measured at its final size while hidden. Reveal only after the surface's
+            // final layout pass, so the moving outline cannot move or re-hint visible glyphs.
+            SetImmediate(ExpandedContent, OpacityProperty, 0d);
+            ExpandedContent.Visibility = Visibility.Hidden;
+            ExpandedContent.IsHitTestVisible = false;
+            SetImmediate(Compact, OpacityProperty, 0d);
+            Compact.Visibility = Visibility.Hidden;
+            revealContent = () => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+            {
+                if (revealVersion != _contentRevealVersion || !_expanded || !IsVisible || _app.Exiting) return;
+                ExpandedContent.Visibility = Visibility.Visible;
+                ExpandedContent.IsHitTestVisible = true;
+                Animate(ExpandedContent, OpacityProperty, 1, Soft.Quick, new(0, 1), Soft.Out);
+            });
+        }
+        else
+        {
+            // On closing, remote text finishes fading before the surface starts moving.
+            if (StableRemoteText && !expanded) content = new(0, surface.Start);
+            Animate(ExpandedContent, OpacityProperty, expanded ? 1 : 0, duration, content, easeOut, () => { if (!_expanded) ExpandedContent.Visibility = Visibility.Hidden; });
+        }
         // The content only fades, in and out on the same track and curve (motion-review F13: what leaves eases out as what arrives
         // does). It used to scale between .96 and 1 as well; text under a scale that is not exactly 1 is drawn unhinted at fractional
         // places, and snapped onto the pixel grid on the frame the scale reached 1.
@@ -794,7 +826,7 @@ public partial class MainWindow : Window
         double dpi = VisualTreeHelper.GetDpi(Island).DpiScaleX, fromWidth = Island.Width;
         if (duration == 0) SetImmediate(Island, WidthProperty, width);
         else Island.BeginAnimation(WidthProperty, Timed(new SnappedWidthAnimation { To = width, Page = pageWidth, Scale = dpi, EasingFunction = settle }, duration, surface), HandoffBehavior.SnapshotAndReplace);
-        Animate(Island, HeightProperty, height, duration, surface, settle);
+        Animate(Island, HeightProperty, height, duration, surface, settle, revealContent);
         Animate(Island, IslandBorder.ShoulderRadiusProperty, expanded ? 0 : shape.Shoulder, duration, shoulderTrack, corners);
         // Compact notch and capsule hover over their full bounding box from the screen edge; the open panel uses its own outline.
         Animate(HoverExtension, HeightProperty, double.IsFinite(box.Height) ? Math.Max(0, box.Height) : 0, duration, surface, settle);

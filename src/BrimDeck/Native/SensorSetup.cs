@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
@@ -24,15 +25,15 @@ internal enum SensorSetupState { NoPawnIo, NotEnabled, Enabled }
 internal static class SensorSetup
 {
     internal const string ElevatedSwitch = "--sensor-service";
-    public const string ServiceName = "BrimDeckSensors", ExeName = "BrimDeck.Sensors.exe";
+    public const string ServiceName = "SessionMonitorSensors", ExeName = "SessionMonitor.Sensors.exe";
     private const string ModulesUrl = "https://github.com/namazso/PawnIO.Modules/releases/download/0.2.11/release_0_2_11.zip";
     private const string ModulesSha256 = "43608cb89bc84247fef1368a139013f7d043e17db6d6c8dfc9b46bf0905a81f4";
     private static readonly string[] Modules = ["IntelMSR.bin", "AMDFamily17.bin", "COPYING"];
     // Interactive users may start the service and read its state (RP, LC); only administrators and SYSTEM may change or stop it.
     private const string ServiceSecurity = "D:(A;;CCLCSWRPWPDTLOCRRC;;;SY)(A;;CCDCLCSWRPWPDTLOCRSDRCWDWO;;;BA)(A;;CCLCSWRPLOCRRC;;;IU)";
-    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(2), DefaultRequestHeaders = { { "User-Agent", "BrimDeck" } } };
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromMinutes(2), DefaultRequestHeaders = { { "User-Agent", "SessionMonitor" } } };
 
-    public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "BrimDeck Sensors");
+    public static string Folder => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles), "SessionMonitor Sensors");
     public static string ServiceExe => Path.Combine(Folder, ExeName);
     private static string? ExpectedSha256 => typeof(SensorSetup).Assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
         .FirstOrDefault(attribute => attribute.Key == "SensorsSha256")?.Value is { Length: 64 } hash ? hash.ToLowerInvariant() : null;
@@ -94,7 +95,7 @@ internal static class SensorSetup
     // register the service; the elevated copy checks both files again where only administrators can change them.
     public static async Task EnableAsync(CancellationToken cancel)
     {
-        string staging = Path.Combine(Path.GetTempPath(), "BrimDeck-sensors-" + Guid.NewGuid().ToString("N"));
+        string staging = Path.Combine(Path.GetTempPath(), "SessionMonitor-sensors-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(staging);
         try
         {
@@ -103,8 +104,8 @@ internal static class SensorSetup
             {
                 // A build without a release's hash (a developer's): the service built beside it.
                 string beside = Path.Combine(AppContext.BaseDirectory, ExeName);
-                if (!File.Exists(beside)) throw new InvalidOperationException(Loc.T("本地编译的版本需要把 BrimDeck.Sensors.exe 放在 BrimDeck.exe 旁边",
-                    "A local build needs BrimDeck.Sensors.exe beside BrimDeck.exe"));
+                if (!File.Exists(beside)) throw new InvalidOperationException(Loc.T("本地编译的版本需要把 SessionMonitor.Sensors.exe 放在 SessionMonitor.exe 旁边",
+                    "A local build needs SessionMonitor.Sensors.exe beside SessionMonitor.exe"));
                 File.Copy(beside, exe);
             }
             else await DownloadAsync(new Uri($"{Updates.GitHubUpdates.RepositoryUrl}/releases/download/v{ApplicationVersion.Current}/{ExeName}"), exe, ExpectedSha256, cancel);
@@ -247,8 +248,8 @@ internal static class SensorSetup
             string command = "\"" + ServiceExe + "\"";
             IntPtr service = OpenServiceW(manager, ServiceName, ServiceAll);
             if (service == IntPtr.Zero)
-                service = CreateServiceW(manager, ServiceName, "BrimDeck Sensors", ServiceAll, OwnProcess, DemandStart, ErrorNormal, command, null, IntPtr.Zero, null, null, null);
-            else if (!ChangeServiceConfigW(service, OwnProcess, DemandStart, ErrorNormal, command, null, IntPtr.Zero, null, null, null, "BrimDeck Sensors"))
+                service = CreateServiceW(manager, ServiceName, "SessionMonitor Sensors", ServiceAll, OwnProcess, DemandStart, ErrorNormal, command, null, IntPtr.Zero, null, null, null);
+            else if (!ChangeServiceConfigW(service, OwnProcess, DemandStart, ErrorNormal, command, null, IntPtr.Zero, null, null, null, "SessionMonitor Sensors"))
                 throw new Win32Exception();
             if (service == IntPtr.Zero) throw new Win32Exception();
             try

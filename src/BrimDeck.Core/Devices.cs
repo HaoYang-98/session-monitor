@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 namespace BrimDeck.Core;
 
 // The devices page: the battery of the wireless keyboards, mice, headphones, controllers and pens connected to the PC, from
@@ -84,8 +85,27 @@ public static class DeviceLists
         => [.. Ordered(all, choices).Where(device => Find(choices, device.Key)?.Expanded ?? true)];
 
     // The devices the collapsed row shows, in the list's order.
-    public static List<DeviceBattery> Collapsed(IReadOnlyList<DeviceBattery> all, IReadOnlyList<DeviceChoice> choices)
-        => [.. Ordered(all, choices).Where(device => Find(choices, device.Key)?.Collapsed ?? true)];
+    public static List<DeviceBattery> Collapsed(IReadOnlyList<DeviceBattery> all, IReadOnlyList<DeviceChoice> choices, bool keyboardAndMouseOnly = false)
+        => [.. Ordered(all, choices).Where(device => (Find(choices, device.Key)?.Collapsed ?? true) &&
+            (!keyboardAndMouseOnly || Devices.IsKeyboardOrMouse(device.Kind) && device.Percent is not null))];
+
+    // The first mouse and keyboard share a ring, then the next of each. A pair occupies the earlier device's position.
+    // When Keyboard is set, Device is the mouse. Unpaired devices keep their own rings.
+    public static IReadOnlyList<(int Device, int? Keyboard)> BatteryRings(IReadOnlyList<DeviceKind> kinds, bool pairKeyboardsAndMice)
+    {
+        var rings = new (int Device, int? Keyboard)[kinds.Count];
+        for (int i = 0; i < rings.Length; i++) rings[i] = (i, null);
+        if (!pairKeyboardsAndMice) return rings;
+
+        var mice = Enumerable.Range(0, kinds.Count).Where(i => kinds[i] == DeviceKind.Mouse);
+        var keyboards = Enumerable.Range(0, kinds.Count).Where(i => kinds[i] == DeviceKind.Keyboard);
+        foreach (var (mouse, keyboard) in mice.Zip(keyboards))
+        {
+            rings[Math.Min(mouse, keyboard)] = (mouse, keyboard);
+            rings[Math.Max(mouse, keyboard)] = (-1, null);
+        }
+        return [.. rings.Where(ring => ring.Device >= 0)];
+    }
 
     // The list as the user changed it: every device read now and every one remembered, in this order, with the names and kinds
     // they have now. order: the keys in their new order (those missing keep their place after them).
@@ -104,6 +124,8 @@ public static class DeviceLists
 
 public static class Devices
 {
+    public static bool IsKeyboardOrMouse(DeviceKind kind) => kind is DeviceKind.Keyboard or DeviceKind.Mouse;
+
     public const int DefaultLowPercent = 15, DefaultWarningPercent = 25;
     // The low battery threshold the settings offer.
     public static readonly IReadOnlyList<int> LowChoices = [5, 10, 15, 20, 25, 30];

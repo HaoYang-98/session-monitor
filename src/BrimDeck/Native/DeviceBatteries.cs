@@ -1,3 +1,4 @@
+// Modified by the SessionMonitor contributors.
 using System.Runtime.InteropServices;
 using System.Windows.Threading;
 using BrimDeck.Core;
@@ -33,11 +34,11 @@ internal sealed class DeviceBatteries : IDisposable
     private readonly DeviceRoster _roster = new();
     private readonly List<IDeviceSource> _sources = [];
     private readonly DispatcherTimer _linger;
-    private readonly AppleBatteries _apple;
+    private readonly AppleBatteries? _apple;
     private DeviceDemand _demand = DeviceDemand.None, _running = DeviceDemand.None;
     private bool _disposed;
 
-    public DeviceBatteries(Dispatcher dispatcher)
+    public DeviceBatteries(Dispatcher dispatcher, bool keyboardAndMouseOnly = false)
     {
         _dispatcher = dispatcher;
         _idle = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = TimeSpan.FromSeconds(2) };
@@ -45,11 +46,14 @@ internal sealed class DeviceBatteries : IDisposable
         SystemEvents.PowerModeChanged += PowerModeChanged;
         _linger = new DispatcherTimer(DispatcherPriority.Background, dispatcher) { Interval = Linger };
         _linger.Tick += (_, _) => { _linger.Stop(); Run(_demand); };
-        _apple = new AppleBatteries(dispatcher, Report);
         _sources.Add(new BluetoothBatteries(dispatcher, Report));
         _sources.Add(new HidBatteries(dispatcher, Report));
-        _sources.Add(new GamingBatteries(dispatcher, Report));
-        _sources.Add(_apple);
+        if (!keyboardAndMouseOnly)
+        {
+            _apple = new AppleBatteries(dispatcher, Report);
+            _sources.Add(new GamingBatteries(dispatcher, Report));
+            _sources.Add(_apple);
+        }
     }
 
     // A source's whole list, on the UI thread. The AirPods scan follows what is connected (AppleBatteries.Consider), on every
@@ -59,7 +63,7 @@ internal sealed class DeviceBatteries : IDisposable
     {
         if (_disposed || _running == DeviceDemand.None) return;
         bool changed = _roster.Set(source, devices);
-        if (source == DeviceSource.Bluetooth) _apple.Consider(_roster.Of(DeviceSource.Bluetooth));
+        if (source == DeviceSource.Bluetooth) _apple?.Consider(_roster.Of(DeviceSource.Bluetooth));
         if (changed) Changed?.Invoke();
     }
 
