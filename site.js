@@ -107,6 +107,7 @@ translate()
 $('.lang').onclick=()=>{
   en=!en
   translate()
+  lessonSubtitles.mode=en?'showing':'disabled'
   if(captions) captions.mode=en?'showing':'disabled'
   try{localStorage.setItem('sm-lang',en?'en':'zh')}catch{}
 }
@@ -127,7 +128,16 @@ $('#copy').onclick=async()=>{
   reset=setTimeout(()=>$('#copy').textContent=tr('复制','Copy'),1700)
 }
 
-const player=$('video')
+const player=$('#player')
+const lesson=$('#lesson')
+const playLesson=$('.lesson-play')
+lesson.controls=false
+playLesson.hidden=false
+playLesson.onclick=()=>{
+  lesson.play().catch(()=>{ lesson.controls=true;playLesson.hidden=true })
+}
+const lessonSubtitles=lesson.querySelector('track').track
+lessonSubtitles.mode=en?'showing':'disabled'
 const chapters=all('.chapters button')
 const cues=[
   [0,3.8,'Which Codex session needs your reply?'],
@@ -178,7 +188,7 @@ function syncPlayer() {
   onScreen=shouldPlay
   clearTimeout(playTimer)
   if(!onScreen) {
-    jumpId++
+    cancelFilmSeek()
     if(!player.paused){
       pagePauses++
       player.pause()
@@ -190,6 +200,7 @@ function syncPlayer() {
 }
 player.addEventListener('play',()=>{
   clearTimeout(playTimer)
+  stopLesson()
   held=false
   allowAuto=true
 })
@@ -207,52 +218,82 @@ reduceMotion.addEventListener('change',()=>{
     if(!player.paused)player.pause()
   }
 })
-const starts=chapters.map(button=>Number(button.dataset.at))
-function chapterProgress(){
-  const time=player.currentTime
-  chapters.forEach((button,index)=>{
-    const start=starts[index]
-    const end=starts[index+1] ?? (player.duration || 38)
-    const ratio=Math.min(1,Math.max(0,(time-start)/(end-start)))
-    button.style.setProperty('--fill',(ratio*100).toFixed(2)+'%')
-    if(time>=start && time<end) button.setAttribute('aria-current','true')
-    else button.removeAttribute('aria-current')
-  })
-}
-for (const event of ['timeupdate','seeking','loadedmetadata']) player.addEventListener(event,chapterProgress)
-// Some static file servers return the entire MP4 without HTTP byte ranges.
-// Only on a chapter jump, use an in-memory copy if native seeking is unavailable.
-let localVideo
-let jumpId=0
-async function jumpTo(seconds) {
-  const id=++jumpId
-  const ranges=player.seekable
-  if (player.readyState>=1 && (!ranges.length || ranges.end(ranges.length-1)===0) &&
-      /^https?:/.test(player.currentSrc)) {
-    try {
-      localVideo??=fetch(player.currentSrc).then(response=>{
-        if(!response.ok) throw new Error('Video unavailable')
-        return response.blob()
-      }).then(blob=>URL.createObjectURL(blob))
-      const url=await localVideo
-      if(id!==jumpId) return
-      player.src=url
-    } catch {
-      localVideo=null
+// Keep the narrated guide user-initiated. Each video owns its chapter list and seek state.
+function bindChapters(video, buttons, target, progress=false) {
+  const starts=buttons.map(button=>Number(button.dataset.at))
+  function highlight(){
+    const time=video.currentTime
+    buttons.forEach((button,index)=>{
+      const start=starts[index]
+      const end=starts[index+1] ?? (video.duration || Infinity)
+      if(progress) {
+        const ratio=Math.min(1,Math.max(0,(time-start)/(end-start)))
+        button.style.setProperty('--fill',(ratio*100).toFixed(2)+'%')
+      }
+      if(time>=start && (time<end || index===buttons.length-1)) button.setAttribute('aria-current','true')
+      else button.removeAttribute('aria-current')
+    })
+  }
+  for(const name of ['timeupdate','seeking','loadedmetadata']) video.addEventListener(name,highlight)
+  let revision=0,blobSource
+  async function seek(seconds,id) {
+    if(id!==revision) return
+    // Some servers send 200 instead of 206. Fetch a seekable copy only after a chapter click.
+    const ranges=video.seekable
+    if(seconds && (!ranges.length || ranges.end(ranges.length-1)===0) && /^https?:/.test(video.currentSrc)) {
+      const source=video.currentSrc
+      try {
+        blobSource??=fetch(source).then(response=>{
+          if(!response.ok) throw new Error('Video unavailable')
+          return response.blob()
+        }).then(blob=>URL.createObjectURL(blob))
+        const url=await blobSource
+        if(id!==revision) return
+        video.src=url
+        video.currentTime=seconds
+        video.play().catch(()=>{})
+        return
+      } catch { blobSource=null }
     }
+    if(id===revision) video.currentTime=seconds
   }
-  if(id!==jumpId) return
-  player.currentTime=seconds
-  tryPlay()
+  buttons.forEach((button,i)=>{
+    button.onclick=()=>{
+      const rect=video.getBoundingClientRect()
+      if(rect.top<header.offsetHeight-1 || rect.bottom>innerHeight) target.scrollIntoView({block:'start',behavior:'instant'})
+      const id=++revision
+      // Start playback in the gesture handler so iOS can enable the guide's audio.
+      if(video.readyState<1) video.addEventListener('loadedmetadata',()=>seek(starts[i],id),{once:true})
+      else seek(starts[i],id)
+      if(video===player) tryPlay()
+      else video.play().catch(()=>{})
+    }
+  })
+  return ()=>{revision++}
 }
-chapters.forEach((button,i)=>{
-  button.onclick=()=>{
-    const rect=player.getBoundingClientRect()
-    if(rect.top<header.offsetHeight-1 || rect.bottom>innerHeight) $('#film').scrollIntoView({block:'start'})
-    jumpTo(starts[i])
-  }
+const cancelFilmSeek=bindChapters(player,chapters,$('#film'),true)
+const cancelLessonSeek=bindChapters(lesson,all('.lesson-topics button'),$('.lesson-screen'))
+lesson.addEventListener('play',()=>{
+  lesson.controls=true
+  if(document.activeElement===playLesson) lesson.focus({preventScroll:true})
+  playLesson.hidden=true
+  clearTimeout(playTimer)
+  cancelFilmSeek()
+  if(!player.paused) player.pause()
 })
+function stopLesson(){
+  cancelLessonSeek()
+  if(!lesson.paused) lesson.pause()
+}
+function checkLesson(){
+  if(lesson.paused || document.pictureInPictureElement===lesson || document.fullscreenElement===lesson || lesson.webkitDisplayingFullscreen) return
+  const r=lesson.getBoundingClientRect()
+  if(document.hidden || $('#choice').open || r.top>=innerHeight || r.bottom<=header.offsetHeight) stopLesson()
+}
+document.addEventListener('visibilitychange',checkLesson)
+
 $('#get').onclick=()=>{
+  stopLesson()
   $('#choice').showModal()
   syncPlayer()
 }
@@ -296,6 +337,7 @@ function position(){
     else link.removeAttribute('aria-current')
   })
   if(!reduceMotion.matches)planet.style.transform='translateY('+Math.min(y*.14,140)+'px)'
+  checkLesson()
   syncPlayer()
   frame=null
 }

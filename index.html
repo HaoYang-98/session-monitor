@@ -12,8 +12,8 @@
 <link rel="icon" href="assets/mark.png">
 <link rel="preload" as="font" href="assets/geist.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/horizon.webp">
-<link rel="stylesheet" href="site.css">
-<script defer src="site.js"></script>
+<link rel="stylesheet" href="site.css?v=3">
+<script defer src="site.js?v=3"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -31,7 +31,7 @@
       <a href="#top" data-en="Overview">概览</a>
       <a href="#film" data-en="Film">产品演示</a>
       <a href="#features" data-en="Features">功能体验</a>
-      <a href="#start" data-en="Quick start">快速开始</a>
+      <a href="#start" data-en="Tutorial">上手教程</a>
       <a href="#download" data-en="Download">下载</a>
     </nav>
     <div class="tools">
@@ -62,8 +62,8 @@
 
   <section class="film" id="film" aria-label="SessionMonitor · 产品演示 / Product tour">
     <div class="cinema">
-      <video id="player" controls playsinline muted loop preload="none" poster="assets/cover.webp" src="assets/film.mp4" aria-label="SessionMonitor · 38 秒产品演示 / 38-second product tour">
-        <a href="assets/film.mp4" data-en="Open the product film">打开宣传片</a>
+      <video id="player" controls playsinline muted loop preload="none" poster="assets/cover.webp" src="assets/film.mp4?v=2" aria-label="SessionMonitor · 38 秒产品演示 / 38-second product tour">
+        <a href="assets/film.mp4?v=2" data-en="Open the product film">打开宣传片</a>
       </video>
     </div>
     <div class="chapters" role="group" aria-label="视频章节 / Video chapters">
@@ -72,6 +72,7 @@
       <button data-at="19" aria-controls="player"><time datetime="PT19S">00:19</time><span data-en="Bark alerts">Bark 推送</span></button>
       <button data-at="28" aria-controls="player"><time datetime="PT28S">00:28</time><span data-en="Batteries">键鼠电量</span></button>
     </div>
+    <a class="film-next" href="#start"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" fill="none" stroke-width="1.5"/><path d="M10 7.5v9l7-4.5z" fill="currentColor"/></svg><span data-en="Setup tutorial">上手教程</span><time datetime="PT4M46S">04:46</time></a>
   </section>
 
   <section id="features" class="section">
@@ -122,14 +123,42 @@
       </div>
     </div>
   </section>
-  <section id="start" class="section guide">
-    <div><h2 data-en="Quick start">快速开始</h2>
+  <section id="start" class="section tutorial" aria-labelledby="lesson-title">
+    <div class="lesson-head">
+      <h2 id="lesson-title" data-en="Setup tutorial">上手教程</h2>
+      <p><span data-en="Mandarin · English subtitles">中文讲解</span> · <time datetime="PT4M46S">04:46</time></p>
+    </div>
+    <div class="lesson-grid">
+      <div class="cinema lesson-screen">
+        <video id="lesson" controls playsinline preload="none" poster="assets/tutorial.webp" src="assets/tutorial.mp4" aria-label="SessionMonitor · 上手教程 / Setup tutorial">
+          <track kind="subtitles" srclang="en" label="English" src="assets/tutorial.en.vtt">
+          <a href="assets/tutorial.mp4" data-en="Open the tutorial">打开上手教程</a>
+        </video>
+        <button hidden type="button" class="lesson-play" aria-controls="lesson" aria-label="播放教程 / Play tutorial">
+          <svg aria-hidden="true" viewBox="0 0 48 48"><path fill="currentColor" d="M18 13.8a1.8 1.8 0 0 1 2.72-1.55l16.3 10.18a1.85 1.85 0 0 1 0 3.14l-16.3 10.18A1.8 1.8 0 0 1 18 34.2Z"/></svg>
+        </button>
+      </div>
+      <div class="lesson-topics" role="group" aria-label="教程章节 / Tutorial chapters">
+        <button type="button" data-at="0" aria-controls="lesson" aria-current="true"><span data-en="Overview">功能预览</span><time datetime="PT0S">00:00</time></button>
+        <button type="button" data-at="16.667" aria-controls="lesson"><span data-en="Download & launch">下载与启动</span><time datetime="PT16.667S">00:16</time></button>
+        <button type="button" data-at="48.292" aria-controls="lesson"><span data-en="SSH connection">连接服务器</span><time datetime="PT48.292S">00:48</time></button>
+        <button type="button" data-at="94.75" aria-controls="lesson"><span data-en="Start the collector">启动采集端</span><time datetime="PT94.75S">01:34</time></button>
+        <button type="button" data-at="114.75" aria-controls="lesson"><span data-en="Select sessions">选择会话</span><time datetime="PT114.75S">01:54</time></button>
+        <button type="button" data-at="147.25" aria-controls="lesson"><span data-en="Quota & proxy">额度与代理</span><time datetime="PT147.25S">02:27</time></button>
+        <button type="button" data-at="186.5" aria-controls="lesson"><span data-en="Desktop alerts">桌面提示</span><time datetime="PT186.5S">03:06</time></button>
+        <button type="button" data-at="212.042" aria-controls="lesson"><span data-en="Bark on iPhone">Bark 手机推送</span><time datetime="PT212.042S">03:32</time></button>
+        <button type="button" data-at="263.5" aria-controls="lesson"><span data-en="Battery levels">键鼠电量</span><time datetime="PT263.5S">04:23</time></button>
+        <button type="button" data-at="279.875" aria-controls="lesson"><span data-en="Add more servers">添加更多服务器</span><time datetime="PT279.875S">04:39</time></button>
+      </div>
+    </div>
+    <div class="guide">
+    <div><h3 data-en="Setup notes">配置参考</h3>
       <p data-en="All you need is a Windows PC and SSH access to the Linux host where Codex runs.">准备一台 Windows 电脑，以及运行 Codex 的 Linux 服务器的 SSH 登录信息。</p>
       <a class="text-link" href="https://github.com/HaoYang-98/session-monitor/blob/main/README.zh-CN.md" id="guide" data-en="Read the setup guide">查看使用文档</a>
     </div>
     <div class="steps">
       <details open><summary data-en="Connect to your Linux server">连接 Linux 服务器</summary>
-        <p data-en="Open Manage sessions, then Server connections. Sign in with the Linux account that runs Codex. Verify the host fingerprint and choose Install/start collector.">在「管理会话」的「服务器连接」中，填写运行 Codex 的 Linux 账号和 SSH 信息。核对主机指纹，再点击「安装/启动采集端」。</p>
+        <p data-en="Open Manage sessions, then Server connections. Sign in with the Linux account that runs Codex. Verify the host fingerprint and choose Install/start collector. In Codex on the server, enter /hooks to review and trust the newly installed collector hooks.">在「管理会话」的「服务器连接」中，填写运行 Codex 的 Linux 账号和 SSH 信息。核对主机指纹，再点击「安装/启动采集端」。在服务器的 Codex 会话中输入 /hooks，核对并信任刚安装的状态采集钩子。</p>
         <p data-en="The collector needs Python 3.10 or later. Run this on the server to check the version and path.">采集端需要 Python 3.10 或更高版本。在服务器执行下面的命令，查看版本和路径。</p>
         <div class="command"><code>python3 -c 'import sys; print(sys.version.split()[0], sys.executable)'</code><button id="copy" data-en="Copy">复制</button></div>
       </details>
@@ -139,6 +168,7 @@
       <details><summary data-en="Set up desktop and Bark alerts">设置桌面提醒和 Bark 推送</summary>
         <p data-en="In Display &amp; notifications, turn on alerts for completion or waiting for input. For iPhone alerts, enter your personal Bark push URL in the app and send a test. Keep the URL private.">在「显示与通知」开启任务完成或等待回复提醒。想在 iPhone 接收通知时，把 Bark 的个人推送地址填到电脑上的 SessionMonitor 中，发送测试通知。请妥善保管推送地址。</p>
       </details>
+    </div>
     </div>
   </section>
   <section class="install section" id="download">

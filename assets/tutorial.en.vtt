@@ -1,0 +1,201 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.750 line:4%
+Three servers. Which Codex session needs your reply?
+
+00:00:03.750 --> 00:00:07.708 line:4%
+Expand the island. Server 02 is waiting for you to confirm
+the sign-in flow.
+
+00:00:07.708 --> 00:00:12.000 line:4%
+Away from your desk? Bark can send alerts to your iPhone.
+
+00:00:12.000 --> 00:00:16.667 line:4%
+Let's put your first Codex session on the Windows island.
+
+00:00:16.667 --> 00:00:22.167 line:4%
+We'll sign in over SSH with a password. Have your Linux
+login details ready.
+
+00:00:22.167 --> 00:00:27.792 line:4%
+You'll need Python 3.10 or later. Run Codex on the server
+at least once.
+
+00:00:27.792 --> 00:00:31.708 line:4%
+Open the project website and select Download for Windows.
+
+00:00:31.708 --> 00:00:37.292 line:4%
+Run the installer, or choose Portable ZIP to follow this
+demo.
+
+00:00:37.292 --> 00:00:43.167 line:4%
+Extract the entire archive, then double-click
+SessionMonitor.exe.
+
+00:00:43.167 --> 00:00:48.292 line:4%
+Hover over the island to expand it. Select Manage
+sessions.
+
+00:00:48.292 --> 00:00:53.917 line:4%
+On first use, Server connections opens. Select Add server
+at the top right.
+
+00:00:53.917 --> 00:00:58.958 line:4%
+Give the server a short name like 01 so it's easy to spot
+in the ring.
+
+00:00:58.958 --> 00:01:03.292 line:4%
+Keep SSH password login selected and check Enabled.
+
+00:01:03.292 --> 00:01:09.208 line:4%
+Enter your hostname or IP. Change port 22 if your server
+uses a different SSH port.
+
+00:01:09.208 --> 00:01:13.958 line:4%
+Enter the Linux username that runs Codex, then enter its
+password.
+
+00:01:13.958 --> 00:01:19.208 line:4%
+Leave the Python path blank. The default collector port
+usually works.
+
+00:01:19.208 --> 00:01:25.500 line:4%
+If automatic detection fails, hover over the path field
+for the command and instructions.
+
+00:01:25.500 --> 00:01:28.792 line:4%
+Select Test SSH.
+
+00:01:28.792 --> 00:01:34.750 line:4%
+Confirm the fingerprint with your server administrator.
+Only select Yes if it matches exactly.
+
+00:01:34.750 --> 00:01:39.958 line:4%
+Once SSH connects, select Install/start collector.
+
+00:01:39.958 --> 00:01:45.458 line:4%
+Wait for confirmation, then switch to a Codex session on
+the server.
+
+00:01:45.458 --> 00:01:50.208 line:4%
+Enter /hooks in the Codex prompt and press Enter.
+
+00:01:50.208 --> 00:01:54.750 line:4%
+Review the new collector hooks. Trust only those you just
+installed.
+
+00:01:54.750 --> 00:02:00.500 line:4%
+Return to Windows and select Connect and refresh sessions
+at the top right.
+
+00:02:00.500 --> 00:02:04.625 line:4%
+Open Sessions and check the tasks you want to monitor.
+
+00:02:04.625 --> 00:02:10.458 line:4%
+An empty list? Check that the server is enabled, then
+verify the account and session directory.
+
+00:02:10.458 --> 00:02:16.292 line:4%
+Select Apply selection at the bottom right to see the
+sessions in the island.
+
+00:02:16.292 --> 00:02:21.917 line:4%
+Blue means running, yellow needs your reply, and green
+means done.
+
+00:02:21.917 --> 00:02:27.250 line:4%
+You're ready to monitor sessions. The remaining steps are
+optional.
+
+00:02:27.250 --> 00:02:31.542 line:4%
+Open Manage sessions again and go to Display &
+notifications.
+
+00:02:31.542 --> 00:02:36.250 line:4%
+Under Codex quota source, choose a connected server.
+
+00:02:36.250 --> 00:02:40.708 line:4%
+Sign in to Codex on that server using your ChatGPT
+account.
+
+00:02:40.708 --> 00:02:46.250 line:4%
+If the quota is available, leave the proxy port blank to
+keep the server's network settings.
+
+00:02:46.250 --> 00:02:51.458 line:4%
+If you need a proxy, enter an address and HTTP port
+accessible from the server.
+
+00:02:51.458 --> 00:02:55.500 line:4%
+Here, 127.0.0.1 refers to the selected Linux server.
+
+00:02:55.500 --> 00:03:01.542 line:4%
+Select Test quota. When it succeeds, select Apply
+selection to save.
+
+00:03:01.542 --> 00:03:06.500 line:4%
+The two rings show your remaining quota. Expand the island
+to see the reset times.
+
+00:03:06.500 --> 00:03:12.333 line:4%
+In Display & notifications, choose desktop alerts for
+completion and replies separately.
+
+00:03:12.333 --> 00:03:16.542 line:4%
+Use the two buttons on the right to preview each alert.
+
+00:03:16.542 --> 00:03:24.292 line:4%
+When a turn finishes, a green ring appears above the
+server and session names.
+
+00:03:24.292 --> 00:03:32.042 line:4%
+When Codex needs input or approval, the yellow ring
+flashes once a second for seven seconds.
+
+00:03:32.042 --> 00:03:37.875 line:4%
+For iPhone alerts, open Bark and allow notifications.
+
+00:03:37.875 --> 00:03:43.167 line:4%
+Scroll down in Display & notifications and enable Bark
+phone notifications.
+
+00:03:43.167 --> 00:03:48.083 line:4%
+Copy your personal push URL from Bark and paste it here.
+
+00:03:48.083 --> 00:03:53.083 line:4%
+Select the events you want, then choose Send test
+notification.
+
+00:03:53.083 --> 00:03:57.625 line:4%
+Once your phone receives the test, select Apply selection.
+
+00:03:57.625 --> 00:04:05.208 line:4%
+With both alerts enabled, a completed turn triggers a
+green ring and a Bark notification.
+
+00:04:05.208 --> 00:04:12.792 line:4%
+If Codex needs input or approval, the ring flashes yellow
+and the phone shows a yellow dot.
+
+00:04:12.792 --> 00:04:18.000 line:4%
+Apple delivers the notifications. You don't have to keep
+Bark running in the background.
+
+00:04:18.000 --> 00:04:23.500 line:4%
+Keep SessionMonitor running on your PC so it can monitor
+sessions and send alerts.
+
+00:04:23.500 --> 00:04:29.542 line:4%
+To show battery levels, open the island's settings and
+choose Keyboard and mouse.
+
+00:04:29.542 --> 00:04:34.083 line:4%
+For each detected device, turn on the switch under
+Collapsed.
+
+00:04:34.083 --> 00:04:39.875 line:4%
+The mouse uses the upper arc and the keyboard the lower
+arc. A single device uses the full ring.
+
+00:04:39.875 --> 00:04:46.000 line:4%
+To add another server, start from Manage sessions.
