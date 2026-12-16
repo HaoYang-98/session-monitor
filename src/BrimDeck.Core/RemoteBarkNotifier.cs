@@ -90,7 +90,7 @@ public sealed class RemoteBarkNotifier : IDisposable
         string name = CompactLabel(notice.Title, Math.Min(16, 19 - Cells(server)));
         if (name.Length == 0) name = Loc.T("会话", "Session");
         string icon = kind == RemoteNoticeKind.Completion ? "✅" : "🟡";
-        return new($"{icon} {server} · {name} · {at.ToLocalTime():HH:mm}", "", "SessionMonitor · " + notice.ServerName, "");
+        return new($"{icon} {server} · {name} · {at.ToLocalTime():HH:mm}", "", "codex · " + notice.ServerName, "");
     }
 
     // A character budget keeps short names readable without splitting emoji or

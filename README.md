@@ -1,4 +1,4 @@
-# SessionMonitor
+# <img src="scripts/icon/SessionMonitor.png" width="40" height="40" alt=""> SessionMonitor
 
 [简体中文](README.zh-CN.md)
 
@@ -6,7 +6,7 @@ SessionMonitor is a Windows desktop island for monitoring Codex sessions on Linu
 
 ## Quick start
 
-1. On Windows 10 version 2004 or later or Windows 11 (x64), run the installer from [Releases](https://github.com/HaoYang-98/session-monitor/releases), or extract the portable ZIP and open `SessionMonitor.exe`.
+1. On Windows 10 version 2004 or later or Windows 11 (x64), check [Releases](https://github.com/HaoYang-98/session-monitor/releases) for an installer or portable ZIP. For the portable version, extract the ZIP and open `SessionMonitor.exe`. If no packages are available yet, [build from source](#build).
 2. Open the island and select **Manage sessions → Server connections**. Add a Linux host, enter its SSH details, verify the host fingerprint, then select **Install/start collector**. Use the same Linux account that runs Codex. The collector needs Python 3.10 or later.
 3. Open **Sessions**, select the sessions to monitor, and apply your changes. Completion and waiting-for-input notices can be enabled on the desktop or through Bark.
 
@@ -26,10 +26,10 @@ On Windows with .NET 10 SDK and PowerShell, run:
 
 ```powershell
 dotnet build BrimDeck.sln -c Release
-./scripts/Publish-Release.ps1 -Version 0.1.1
+./scripts/Publish-Release.ps1 -Version 0.1.5
 ```
 
-The release script writes the installer, portable ZIP, and update files to `artifacts/releases`. The [release notes](releases/0.1.1.md) describe the quota proxy update.
+The release script writes the installer, portable ZIP, and update files to `artifacts/releases`. See the [0.1.5 release notes](releases/0.1.5.md).
 
 ## Credits
 

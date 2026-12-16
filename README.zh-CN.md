@@ -1,4 +1,4 @@
-# SessionMonitor
+# <img src="scripts/icon/SessionMonitor.png" width="40" height="40" alt=""> SessionMonitor
 
 [English](README.md)
 
@@ -6,7 +6,7 @@ SessionMonitor 是一个 Windows 桌面灵动岛，通过 SSH 查看多台 Linux
 
 ## 开始使用
 
-1. 使用 Windows 10 2004 或更新版本、Windows 11（x64）。从 [Releases](https://github.com/HaoYang-98/session-monitor/releases) 下载安装版，或解压免安装 ZIP 后打开 `SessionMonitor.exe`。
+1. 使用 Windows 10 2004 或更新版本、Windows 11（x64）。从 [Releases](https://github.com/HaoYang-98/session-monitor/releases) 下载安装版，或解压免安装 ZIP 后打开 `SessionMonitor.exe`。如果还没有发布安装包，可以[从源码构建](#构建)。
 2. 展开灵动岛，打开 **管理会话 → 服务器连接**，添加 Linux 主机，填写 SSH 信息并核对服务器指纹。用实际运行 Codex 的 Linux 账号连接，点击 **安装/启动采集端**。服务器需要 Python 3.10 或更高版本。
 3. 打开 **会话列表**，勾选要监控的会话，点击 **应用选择**。可在 **显示与通知** 中开启桌面提醒或 Bark 推送。
 
@@ -26,10 +26,10 @@ Linux 能直接访问 `chatgpt.com` 时即可读取。Linux 需要代理时，�
 
 ```powershell
 dotnet build BrimDeck.sln -c Release
-./scripts/Publish-Release.ps1 -Version 0.1.1
+./scripts/Publish-Release.ps1 -Version 0.1.5
 ```
 
-安装版、免安装 ZIP 和更新文件在 `artifacts/releases`。参见 [0.1.1 发布说明](releases/0.1.1.md)。
+安装版、免安装 ZIP 和更新文件在 `artifacts/releases`。参见 [0.1.5 发布说明](releases/0.1.5.md)。
 
 ## 开源与署名
 

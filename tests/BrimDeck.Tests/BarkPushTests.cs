@@ -35,10 +35,10 @@ internal static class BarkPushTests
             url = request.RequestUri!.AbsoluteUri; method = request.Method.Method; json = await request.Content!.ReadAsStringAsync(ct); return Response();
         })))
         {
-            var result = await client.SendAsync(target, new("完成", "MapMind · 主任务", "BrimDeck · 234", "11-13 12:00"), CancellationToken.None);
+            var result = await client.SendAsync(target, new("完成", "MapMind · 主任务", "codex · 234", "11-13 12:00"), CancellationToken.None);
             using var payload = JsonDocument.Parse(json);
             check("Bark request: POST JSON carries Unicode content and key outside the URL", result.Success && method == "POST" && !url.Contains(Key) && payload.RootElement.GetProperty("device_key").GetString() == Key && payload.RootElement.GetProperty("body").GetString() == "MapMind · 主任务");
-            check("Bark request: grouping and normal notification priority are explicit", payload.RootElement.GetProperty("group").GetString() == "BrimDeck · 234" && payload.RootElement.GetProperty("level").GetString() == "active");
+            check("Bark request: grouping and normal notification priority are explicit", payload.RootElement.GetProperty("group").GetString() == "codex · 234" && payload.RootElement.GetProperty("level").GetString() == "active");
         }
         foreach (string body in new[] { "{\"code\":400,\"message\":\"" + Key + "\"}", "not JSON " + Key, "{\"code\":\"200\"}", "[]", "{\"code\":200}" + new string(' ', 9000) })
         {
@@ -113,6 +113,9 @@ internal static class BarkPushTests
         var waiting = RemoteBarkNotifier.Message(RemoteNoticeKind.Waiting, b, at);
         check("Bark single line: completed fields follow icon, server, session and time", complete.Title == $"✅ 234 · 主任务 · {time}" && complete.Body == "" && complete.Subtitle == "");
         check("Bark single line: waiting uses the yellow icon and the same field order", waiting.Title == $"🟡 234 · 实验检查 · {time}");
+        check("Bark groups: waiting and completion share the same Codex group per server",
+            waiting.Group == "codex · 234" && complete.Group == waiting.Group &&
+            RemoteBarkNotifier.Message(RemoteNoticeKind.Waiting, b with { ServerName = "lab" }, at).Group == "codex · lab");
         var longName = RemoteBarkNotifier.Message(RemoteNoticeKind.Completion, a with { Title = new string('测', 30) }, at);
         check("Bark single line: long names are shortened while preserving the final time", longName.Title.Contains('…') && longName.Title.EndsWith(" · " + time) && longName.Title.Length < 40);
         var emoji = RemoteBarkNotifier.Message(RemoteNoticeKind.Completion, a with { Title = string.Concat(Enumerable.Repeat("👩‍💻", 20)) }, at);
@@ -140,11 +143,11 @@ internal static class BarkPushTests
         check("Bark single line: simultaneous sessions receive separate titles in the server group", titles.SequenceEqual(new[] { complete.Title, RemoteBarkNotifier.Message(RemoteNoticeKind.Completion, b, at).Title }));
         await notifier.TestAsync(Address, CancellationToken.None);
         check("Bark single line: the test button previews the same title-only layout", titles[^1] == $"✅ 234 · {Loc.T("测试通知", "Push test")} · {time}");
-        check("Bark single line: notifications and test messages use the SessionMonitor server group", groups.Count == 3 && groups.All(group => group == "SessionMonitor · 234"));
+        check("Bark single line: notifications and test messages use the Codex server group", groups.Count == 3 && groups.All(group => group == "codex · 234"));
         settings.RemoteServers.Clear();
         await notifier.TestAsync(Address, CancellationToken.None);
         string local = Loc.T("本机", "Local");
-        check("Bark single line: a test before adding a server identifies the local machine", titles[^1].StartsWith($"✅ {local} · ", StringComparison.Ordinal) && groups[^1] == "SessionMonitor · " + local);
+        check("Bark single line: a test before adding a server identifies the local machine", titles[^1].StartsWith($"✅ {local} · ", StringComparison.Ordinal) && groups[^1] == "codex · " + local);
     }
 
     private static async Task CheckQueue(Action<string, bool> check)
