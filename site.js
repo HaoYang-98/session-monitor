@@ -40,6 +40,7 @@ function selectTab(index) {
     tab.tabIndex=index===i?0:-1
     $('#'+tab.getAttribute('aria-controls')).hidden=index!==i
   })
+  refreshBark()
 }
 tabs.forEach((tab,i)=>{
   tab.onclick=()=>selectTab(i)
@@ -51,7 +52,6 @@ tabs.forEach((tab,i)=>{
     tabs[n].focus()
   }
 })
-selectTab(0)
 $('#island').onclick=()=>{
   selectTab(0)
   $('#features').scrollIntoView()
@@ -72,14 +72,57 @@ function buildSessions(){
     return '<details '+(open?'open':'')+'><summary>0'+(index+1)+'<i></i><small>'+tr('已连接','Connected')+'</small></summary>'+tiles+'</details>'
   }).join('')
 }
-let latest=1
-function notifications(id){
-  latest=id
-  const titles=['🟡 02 · '+tr('登录流程','Sign-in flow')+' · 17:23','✅ 01 · '+tr('回归测试','Regression tests')+' · 17:23']
-  $('.notes').innerHTML=[id,1-id].map(i=>'<div><small><b>Bark</b>'+tr('现在','now')+'</small>'+titles[i]+'</div>').join('')
+// Use the visitor's local clock. Keep each simulated alert's original sent time.
+const alerts = all('.notes>div').map(node=>({node, sent:null}))
+let barkTimer
+function localTime(ms) {
+  const d=new Date(ms)
+  return [d.getHours(),d.getMinutes()].map(v=>String(v).padStart(2,'0')).join(':')
 }
-$('#wait').onclick=()=>notifications(0)
-$('#complete').onclick=()=>notifications(1)
+function alertAge(minutes) {
+  if(minutes<1) return tr('现在','now')
+  if(minutes<60) return tr(minutes+' 分钟前',minutes+'m ago')
+  if(minutes<1440) return tr(Math.floor(minutes/60)+' 小时前',Math.floor(minutes/60)+'h ago')
+  return tr(Math.floor(minutes/1440)+' 天前',Math.floor(minutes/1440)+'d ago')
+}
+function refreshBark() {
+  clearTimeout(barkTimer)
+  if($('#bark').hidden || document.hidden) return
+  const now=Date.now()
+  $('#bark-clock').textContent=localTime(now)
+  let next=60000-now%60000
+  alerts.forEach((alert,i)=>{
+    // Start the examples on first view, even if the page has been open a while.
+    alert.sent ??= now-i*180000
+    const elapsed=Math.max(0,now-alert.sent)
+    const time=alert.node.querySelector('time')
+    const age=alert.node.querySelector('small span')
+    const label=alertAge(Math.floor(elapsed/60000))
+    if(age.textContent!==label) age.textContent=label
+    const stamp=localTime(alert.sent)
+    if(time.textContent!==stamp) time.textContent=stamp
+    next=Math.min(next,60000-elapsed%60000)
+  })
+  barkTimer=setTimeout(refreshBark,next+20)
+}
+for(const alert of alerts) {
+  $('#'+alert.node.id.replace('note-','')).onclick=()=>{
+    alert.sent=Date.now()
+    $('.notes').prepend(alert.node)
+    refreshBark()
+  }
+}
+document.addEventListener('visibilitychange',refreshBark)
+window.addEventListener('pageshow',refreshBark)
+window.addEventListener('focus',refreshBark)
+function linkedTab() {
+  return tabs.findIndex(tab=>'#'+tab.id===location.hash)
+}
+selectTab(Math.max(0,linkedTab()))
+window.addEventListener('hashchange',()=>{
+  const tab=linkedTab()
+  if(tab>=0) selectTab(tab)
+})
 
 function translate(){
   const lang=en?'en':'zh'
@@ -92,7 +135,7 @@ function translate(){
   $('nav').ariaLabel=tr('主导航','Site navigation')
   $('#guide').href='https://github.com/HaoYang-98/session-monitor/blob/main/README'+tr('.zh-CN','')+'.md'
   buildSessions()
-  notifications(latest)
+  refreshBark()
   const choices=$('.choices')
   choices.replaceChildren()
   all('#downloads a').forEach((link,i)=>{
@@ -317,13 +360,8 @@ all('nav a,.brand').forEach(el=>el.addEventListener('click',()=>menu(false)))
 document.addEventListener('click',e=>{if(!header.contains(e.target))menu(false)})
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&header.classList.contains('open')){menu(false);$('.menu').focus()}})
 
-for(let i=0;i<74;i++){
-  const star=document.createElement('i')
-  star.style.cssText='left:'+Math.random()*100+'%;top:'+Math.random()*57+'%;animation-delay:-'+Math.random()*9+'s;scale:'+(Math.random()*.64+.36)
-  $('#stars').append(star)
-}
 const sections=all('main>section'),links=all('nav a')
-const planet=$('.orbit')
+const orbit=window.createOrbit?.(reduceMotion, dataSaver)
 let frame
 function position(){
   const y=window.scrollY
@@ -336,7 +374,7 @@ function position(){
     if(index===i)link.setAttribute('aria-current','location')
     else link.removeAttribute('aria-current')
   })
-  if(!reduceMotion.matches)planet.style.transform='translateY('+Math.min(y*.14,140)+'px)'
+  orbit?.update(y)
   checkLesson()
   syncPlayer()
   frame=null
