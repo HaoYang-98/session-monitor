@@ -1,20 +1,20 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>SessionMonitor · Windows 上的 Codex 会话监控</title>
+<title>SessionMonitor · Codex sessions on Windows</title>
 <meta name="theme-color" content="#020309">
-<meta name="description" content="在 Windows 灵动岛上，通过 SSH 监控多台 Linux 服务器的 Codex 会话，查看剩余额度和重置时间，用 Bark 接收 iPhone 推送。">
+<meta name="description" content="Track Codex sessions across Linux servers from Windows over SSH. Check quota and get desktop or iPhone alerts when a session needs your reply.">
 <meta property="og:title" content="SessionMonitor">
-<meta property="og:description" content="多台服务器的 Codex 会话，一眼看全。">
+<meta property="og:description" content="Track Codex sessions across Linux servers from your Windows desktop.">
 <meta property="og:image" content="assets/cover.webp">
 <link rel="icon" href="assets/mark.png">
 <link rel="preload" as="font" href="assets/geist.woff2" type="font/woff2" crossorigin>
 <link rel="preload" as="image" href="assets/horizon.png" fetchpriority="high">
 <link rel="stylesheet" href="site.css?v=6">
 <script defer src="orbit.js?v=3"></script>
-<script defer src="site.js?v=4"></script>
+<script defer src="site.js?v=5"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
@@ -32,17 +32,17 @@
 <header>
   <div class="bar">
     <a class="brand" href="#top"><img src="assets/mark.png" width="35" height="35" alt="">SessionMonitor</a>
-    <nav id="navigation" aria-label="主导航">
-      <a href="#top" data-en="Overview">概览</a>
-      <a href="#film" data-en="Film">产品演示</a>
-      <a href="#features" data-en="Features">功能体验</a>
-      <a href="#start" data-en="Tutorial">上手教程</a>
-      <a href="#download" data-en="Download">下载</a>
+    <nav id="navigation" aria-label="Site navigation" data-aria-zh="主导航">
+      <a href="#top" data-zh="概览">Overview</a>
+      <a href="#film" data-zh="产品演示">Film</a>
+      <a href="#features" data-zh="功能体验">Features</a>
+      <a href="#start" data-zh="上手教程">Tutorial</a>
+      <a href="#download" data-zh="下载">Download</a>
     </nav>
     <div class="tools">
       <a class="github" href="https://github.com/HaoYang-98/session-monitor" aria-label="GitHub"><svg><use href="#git"/></svg><span>GitHub</span></a>
-      <button class="lang" aria-label="Switch to English"><svg><use href="#globe"/></svg><span>EN</span></button>
-      <button class="menu" aria-label="菜单 / Menu" aria-expanded="false" aria-controls="navigation"><i></i><i></i></button>
+      <button class="lang" aria-label="Switch to Chinese"><svg><use href="#globe"/></svg><span lang="zh-CN">中文</span></button>
+      <button class="menu" aria-label="Menu" data-aria-zh="菜单" aria-expanded="false" aria-controls="navigation"><i></i><i></i></button>
     </div>
   </div>
 </header>
@@ -50,156 +50,156 @@
   <section class="hero" id="top" aria-labelledby="hero-title">
     <div class="hero-text">
       <h1 id="hero-title">SessionMonitor</h1>
-      <p data-en="Track Codex sessions across servers from one island on your Windows desktop.">在 Windows 灵动岛上，掌握多台服务器的 Codex 会话。</p>
+      <p data-zh="在 Windows 灵动岛上，掌握多台服务器的 Codex 会话。">Track Codex sessions across servers from your Windows desktop.</p>
       <div class="actions">
-        <button class="btn primary" id="get" aria-haspopup="dialog"><svg><use href="#windows"/></svg><span data-en="Download for Windows">下载 Windows 版</span></button>
+        <button class="btn primary" id="get" aria-haspopup="dialog"><svg><use href="#windows"/></svg><span data-zh="下载 Windows 版">Download for Windows</span></button>
       </div>
     </div>
     <div class="island-position">
-      <button class="island" id="island" aria-label="展开灵动岛，体验远程会话" aria-controls="features">
+      <button class="island" id="island" aria-label="Expand the island to explore sessions" data-aria-zh="展开灵动岛，体验远程会话" aria-controls="features">
         <span class="battery" aria-hidden="true"></span><span class="quota" aria-hidden="true"></span>
         <span class="node running">01</span><span class="node pending">02</span><span class="node done">03</span>
       </button>
     </div>
-    <a href="#film" class="explore"><span aria-hidden="true"></span><span data-en="38-second product tour">38 秒产品演示</span></a>
+    <a href="#film" class="explore"><span aria-hidden="true"></span><span data-zh="38 秒产品演示">38-second product tour</span></a>
   </section>
 
-  <section class="film" id="film" aria-label="SessionMonitor · 产品演示 / Product tour">
+  <section class="film" id="film" aria-label="SessionMonitor · Product tour" data-aria-zh="SessionMonitor · 产品演示">
     <div class="cinema">
-      <video id="player" controls playsinline muted loop preload="none" poster="assets/cover.webp" src="assets/film.mp4?v=2" aria-label="SessionMonitor · 38 秒产品演示 / 38-second product tour">
-        <a href="assets/film.mp4?v=2" data-en="Open the product film">打开宣传片</a>
+      <video id="player" controls playsinline muted loop preload="none" poster="assets/cover.webp" src="assets/film.mp4?v=2" aria-label="SessionMonitor · 38-second product tour" data-aria-zh="SessionMonitor · 38 秒产品演示">
+        <a href="assets/film.mp4?v=2" data-zh="打开宣传片">Open the product film</a>
       </video>
     </div>
-    <div class="chapters" role="group" aria-label="视频章节 / Video chapters">
-      <button data-at="0" aria-current="true" aria-controls="player"><time datetime="PT0S">00:00</time><span data-en="Sessions">会话监控</span></button>
-      <button data-at="14" aria-controls="player"><time datetime="PT14S">00:14</time><span data-en="Codex quota">Codex 额度</span></button>
-      <button data-at="19" aria-controls="player"><time datetime="PT19S">00:19</time><span data-en="Bark alerts">Bark 推送</span></button>
-      <button data-at="28" aria-controls="player"><time datetime="PT28S">00:28</time><span data-en="Batteries">键鼠电量</span></button>
+    <div class="chapters" role="group" aria-label="Video chapters" data-aria-zh="视频章节">
+      <button data-at="0" aria-current="true" aria-controls="player"><time datetime="PT0S">00:00</time><span data-zh="会话监控">Sessions</span></button>
+      <button data-at="14" aria-controls="player"><time datetime="PT14S">00:14</time><span data-zh="Codex 额度">Codex quota</span></button>
+      <button data-at="19" aria-controls="player"><time datetime="PT19S">00:19</time><span data-zh="Bark 推送">Bark alerts</span></button>
+      <button data-at="28" aria-controls="player"><time datetime="PT28S">00:28</time><span data-zh="键鼠电量">Batteries</span></button>
     </div>
-    <a class="film-next" href="#start"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" fill="none" stroke-width="1.5"/><path d="M10 7.5v9l7-4.5z" fill="currentColor"/></svg><span data-en="Setup tutorial">上手教程</span><time datetime="PT4M46S">04:46</time></a>
+    <a class="film-next" href="#start"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" stroke="currentColor" fill="none" stroke-width="1.5"/><path d="M10 7.5v9l7-4.5z" fill="currentColor"/></svg><span data-zh="上手教程">Setup tutorial</span><time datetime="PT4M46S">04:46</time></a>
   </section>
 
   <section id="features" class="section">
-    <h2 data-en="What’s happening across your servers?">每个会话的进展，一眼看全。</h2>
-    <div role="tablist" aria-label="功能体验 / Features" class="tabs">
-      <button role="tab" aria-selected="true" aria-controls="sessions" id="tab-sessions" data-en="Sessions">远程会话</button>
-      <button role="tab" aria-selected="false" aria-controls="limits" id="tab-limits" data-en="Codex quota">Codex 额度</button>
-      <button role="tab" aria-selected="false" aria-controls="bark" id="tab-bark" data-en="Bark alerts">Bark 推送</button>
-      <button role="tab" aria-selected="false" aria-controls="devices" id="tab-devices" data-en="Batteries">键鼠电量</button>
+    <h2 data-zh="每个会话的进展，一眼看全。">What’s happening across your servers?</h2>
+    <div role="tablist" aria-label="Features" data-aria-zh="功能体验" class="tabs">
+      <button role="tab" aria-selected="true" aria-controls="sessions" id="tab-sessions" data-zh="远程会话">Sessions</button>
+      <button role="tab" aria-selected="false" aria-controls="limits" id="tab-limits" data-zh="Codex 额度">Codex quota</button>
+      <button role="tab" aria-selected="false" aria-controls="bark" id="tab-bark" data-zh="Bark 推送">Bark alerts</button>
+      <button role="tab" aria-selected="false" aria-controls="devices" id="tab-devices" data-zh="键鼠电量">Batteries</button>
     </div>
     <div class="showcase">
       <div class="panel" role="tabpanel" id="sessions" aria-labelledby="tab-sessions">
-        <p class="summary" data-en="Connect to Linux over SSH and choose the sessions to watch. Blue means running, yellow needs your reply, and green is done.">通过 SSH 连接 Linux 服务器，勾选要关注的会话。蓝色代表执行中，黄色等你回复，绿色表示已完成。</p>
+        <p class="summary" data-zh="通过 SSH 连接 Linux 服务器，勾选要关注的会话。蓝色代表执行中，黄色等你回复，绿色表示已完成。">Connect to Linux over SSH and choose the sessions to watch. Blue means running, yellow needs your reply, and green is done.</p>
         <div class="dashboard">
-          <div class="dash-head"><strong data-en="Remote sessions">远程会话</strong><span data-en="3 servers · 6 sessions">3 台服务器 · 已选 6 个会话</span><small data-en="Interactive demo">交互示例</small></div>
+          <div class="dash-head"><strong data-zh="远程会话">Remote sessions</strong><span data-zh="3 台服务器 · 已选 6 个会话">3 servers · 6 sessions</span><small data-zh="交互示例">Interactive demo</small></div>
           <div class="servers"></div>
-          <div class="dash-foot"><span data-en="Selected sessions only">仅显示已选会话</span><span><span data-en="Quota reset">额度重置</span> <b>02h 14m</b></span></div>
+          <div class="dash-foot"><span data-zh="仅显示已选会话">Selected sessions only</span><span><span data-zh="额度重置">Quota reset</span> <b>02h 14m</b></span></div>
         </div>
       </div>
       <div class="panel" role="tabpanel" hidden id="limits" aria-labelledby="tab-limits">
-        <p class="summary" data-en="Choose a server as your quota source. Two rings show your remaining limits. Expand the island for the next reset time.">选择一台服务器作为额度来源。双环显示剩余额度，展开灵动岛就能看到下次重置时间。</p>
+        <p class="summary" data-zh="选择一台服务器作为额度来源。双环显示剩余额度，展开灵动岛就能看到下次重置时间。">Choose a server as your quota source. Two rings show your remaining limits. Expand the island for the next reset time.</p>
         <div class="split">
           <span class="quota big" aria-hidden="true"></span>
-          <div class="limit-stats"><small data-en="Codex · Example">Codex · 示例数据</small>
-            <div><span data-en="5-hour window">5 小时剩余</span><b>78%</b></div>
-            <div><span data-en="Weekly window">每周剩余</span><b>62%</b></div>
-            <div><span data-en="Next reset">下次重置</span><b>02h 14m</b></div>
+          <div class="limit-stats"><small data-zh="Codex · 示例数据">Codex · Example</small>
+            <div><span data-zh="5 小时剩余">5-hour window</span><b>78%</b></div>
+            <div><span data-zh="每周剩余">Weekly window</span><b>62%</b></div>
+            <div><span data-zh="下次重置">Next reset</span><b>02h 14m</b></div>
           </div>
         </div>
       </div>
       <div class="panel" role="tabpanel" hidden id="bark" aria-labelledby="tab-bark">
-        <p class="summary" data-en="When Codex needs your input or finishes a task, get a desktop alert or a Bark notification on your iPhone.">当 Codex 等你回复或完成任务时，你可以在桌面收到提醒，也可以通过 Bark 推送到 iPhone。</p>
+        <p class="summary" data-zh="当 Codex 等你回复或完成任务时，你可以在桌面收到提醒，也可以通过 Bark 推送到 iPhone。">When Codex needs your input or finishes a task, get a desktop alert or a Bark notification on your iPhone.</p>
         <div class="split">
-          <div class="phone" aria-label="Bark 推送示例 / Sample notifications">
+          <div class="phone" aria-label="Sample notifications" data-aria-zh="Bark 推送示例">
             <div class="sensor"></div>
             <time id="bark-clock"></time>
             <div class="notes" aria-live="polite">
-              <div id="note-complete"><small><b>Bark</b><span></span></small>✅ 01 · <span data-en="Regression tests">回归测试</span> · <time></time></div>
-              <div id="note-wait"><small><b>Bark</b><span></span></small>🟡 02 · <span data-en="Sign-in flow">登录流程</span> · <time></time></div>
+              <div id="note-complete"><small><b>Bark</b><span></span></small>✅ 01 · <span data-zh="回归测试">Regression tests</span> · <time></time></div>
+              <div id="note-wait"><small><b>Bark</b><span></span></small>🟡 02 · <span data-zh="登录流程">Sign-in flow</span> · <time></time></div>
             </div>
           </div>
-          <div class="sim"><h3 data-en="Away from your desk?">离开电脑，也能收到提醒。</h3>
-            <p data-en="Try a notification here. This demo stays in your browser.">试试这两种提醒，消息只在网页中演示。</p>
-            <div class="actions"><button class="btn secondary" id="wait"><i class="pending"></i><span data-en="Needs input">等待回复</span></button><button class="btn secondary" id="complete"><i class="done"></i><span data-en="Done">任务完成</span></button></div>
+          <div class="sim"><h3 data-zh="离开电脑，也能收到提醒。">Away from your desk?</h3>
+            <p data-zh="试试这两种提醒，消息只在网页中演示。">Try a notification here. This demo stays in your browser.</p>
+            <div class="actions"><button class="btn secondary" id="wait"><i class="pending"></i><span data-zh="等待回复">Needs input</span></button><button class="btn secondary" id="complete"><i class="done"></i><span data-zh="任务完成">Done</span></button></div>
           </div>
         </div>
       </div>
       <div class="panel" role="tabpanel" hidden id="devices" aria-labelledby="tab-devices">
-        <p class="summary" data-en="The upper arc shows your mouse and the lower one your keyboard. If Windows reports only one battery, that device gets the full ring.">上半环是鼠标，下半环是键盘。Windows 只能读取一种设备的电量时，就为它显示一个完整圆环。</p>
+        <p class="summary" data-zh="上半环是鼠标，下半环是键盘。Windows 只能读取一种设备的电量时，就为它显示一个完整圆环。">The upper arc shows your mouse and the lower one your keyboard. If Windows reports only one battery, that device gets the full ring.</p>
         <div class="split"><span class="battery big" aria-hidden="true"></span><div class="controls">
-          <small data-en="Try different battery levels">拖动滑块，体验电量变化</small>
-          <label><span data-en="Mouse">鼠标</span><input id="mouse" type="range" min="0" max="100" value="79"></label>
-          <label><span data-en="Keyboard">键盘</span><input id="keyboard" type="range" min="0" max="100" value="62"></label>
+          <small data-zh="拖动滑块，体验电量变化">Try different battery levels</small>
+          <label><span data-zh="鼠标">Mouse</span><input id="mouse" type="range" min="0" max="100" value="79"></label>
+          <label><span data-zh="键盘">Keyboard</span><input id="keyboard" type="range" min="0" max="100" value="62"></label>
         </div></div>
       </div>
     </div>
   </section>
   <section id="start" class="section tutorial" aria-labelledby="lesson-title">
     <div class="lesson-head">
-      <h2 id="lesson-title" data-en="Setup tutorial">上手教程</h2>
-      <p><span data-en="Mandarin · English subtitles">中文讲解</span> · <time datetime="PT4M46S">04:46</time></p>
+      <h2 id="lesson-title" data-zh="上手教程">Setup tutorial</h2>
+      <p><span data-zh="中文讲解">Mandarin · English subtitles</span> · <time datetime="PT4M46S">04:46</time></p>
     </div>
     <div class="lesson-grid">
       <div class="cinema lesson-screen">
-        <video id="lesson" controls playsinline preload="none" poster="assets/tutorial.webp" src="assets/tutorial.mp4" aria-label="SessionMonitor · 上手教程 / Setup tutorial">
+        <video id="lesson" controls playsinline preload="none" poster="assets/tutorial.webp" src="assets/tutorial.mp4" aria-label="SessionMonitor · Setup tutorial" data-aria-zh="SessionMonitor · 上手教程">
           <track kind="subtitles" srclang="en" label="English" src="assets/tutorial.en.vtt">
-          <a href="assets/tutorial.mp4" data-en="Open the tutorial">打开上手教程</a>
+          <a href="assets/tutorial.mp4" data-zh="打开上手教程">Open the tutorial</a>
         </video>
-        <button hidden type="button" class="lesson-play" aria-controls="lesson" aria-label="播放教程 / Play tutorial">
+        <button hidden type="button" class="lesson-play" aria-controls="lesson" aria-label="Play tutorial" data-aria-zh="播放教程">
           <svg aria-hidden="true" viewBox="0 0 48 48"><path fill="currentColor" d="M18 13.8a1.8 1.8 0 0 1 2.72-1.55l16.3 10.18a1.85 1.85 0 0 1 0 3.14l-16.3 10.18A1.8 1.8 0 0 1 18 34.2Z"/></svg>
         </button>
       </div>
-      <div class="lesson-topics" role="group" aria-label="教程章节 / Tutorial chapters">
-        <button type="button" data-at="0" aria-controls="lesson" aria-current="true"><span data-en="Overview">功能预览</span><time datetime="PT0S">00:00</time></button>
-        <button type="button" data-at="16.667" aria-controls="lesson"><span data-en="Download & launch">下载与启动</span><time datetime="PT16.667S">00:16</time></button>
-        <button type="button" data-at="48.292" aria-controls="lesson"><span data-en="SSH connection">连接服务器</span><time datetime="PT48.292S">00:48</time></button>
-        <button type="button" data-at="94.75" aria-controls="lesson"><span data-en="Start the collector">启动采集端</span><time datetime="PT94.75S">01:34</time></button>
-        <button type="button" data-at="114.75" aria-controls="lesson"><span data-en="Select sessions">选择会话</span><time datetime="PT114.75S">01:54</time></button>
-        <button type="button" data-at="147.25" aria-controls="lesson"><span data-en="Quota & proxy">额度与代理</span><time datetime="PT147.25S">02:27</time></button>
-        <button type="button" data-at="186.5" aria-controls="lesson"><span data-en="Desktop alerts">桌面提示</span><time datetime="PT186.5S">03:06</time></button>
-        <button type="button" data-at="212.042" aria-controls="lesson"><span data-en="Bark on iPhone">Bark 手机推送</span><time datetime="PT212.042S">03:32</time></button>
-        <button type="button" data-at="263.5" aria-controls="lesson"><span data-en="Battery levels">键鼠电量</span><time datetime="PT263.5S">04:23</time></button>
-        <button type="button" data-at="279.875" aria-controls="lesson"><span data-en="Add more servers">添加更多服务器</span><time datetime="PT279.875S">04:39</time></button>
+      <div class="lesson-topics" role="group" aria-label="Tutorial chapters" data-aria-zh="教程章节">
+        <button type="button" data-at="0" aria-controls="lesson" aria-current="true"><span data-zh="功能预览">Overview</span><time datetime="PT0S">00:00</time></button>
+        <button type="button" data-at="16.667" aria-controls="lesson"><span data-zh="下载与启动">Download &amp; launch</span><time datetime="PT16.667S">00:16</time></button>
+        <button type="button" data-at="48.292" aria-controls="lesson"><span data-zh="连接服务器">SSH connection</span><time datetime="PT48.292S">00:48</time></button>
+        <button type="button" data-at="94.75" aria-controls="lesson"><span data-zh="启动采集端">Start the collector</span><time datetime="PT94.75S">01:34</time></button>
+        <button type="button" data-at="114.75" aria-controls="lesson"><span data-zh="选择会话">Select sessions</span><time datetime="PT114.75S">01:54</time></button>
+        <button type="button" data-at="147.25" aria-controls="lesson"><span data-zh="额度与代理">Quota &amp; proxy</span><time datetime="PT147.25S">02:27</time></button>
+        <button type="button" data-at="186.5" aria-controls="lesson"><span data-zh="桌面提示">Desktop alerts</span><time datetime="PT186.5S">03:06</time></button>
+        <button type="button" data-at="212.042" aria-controls="lesson"><span data-zh="Bark 手机推送">Bark on iPhone</span><time datetime="PT212.042S">03:32</time></button>
+        <button type="button" data-at="263.5" aria-controls="lesson"><span data-zh="键鼠电量">Battery levels</span><time datetime="PT263.5S">04:23</time></button>
+        <button type="button" data-at="279.875" aria-controls="lesson"><span data-zh="添加更多服务器">Add more servers</span><time datetime="PT279.875S">04:39</time></button>
       </div>
     </div>
     <div class="guide">
-    <div><h3 data-en="Setup notes">配置参考</h3>
-      <p data-en="All you need is a Windows PC and SSH access to the Linux host where Codex runs.">准备一台 Windows 电脑，以及运行 Codex 的 Linux 服务器的 SSH 登录信息。</p>
-      <a class="text-link" href="https://github.com/HaoYang-98/session-monitor/blob/main/README.zh-CN.md" id="guide" data-en="Read the setup guide">查看使用文档</a>
+    <div><h3 data-zh="配置参考">Setup notes</h3>
+      <p data-zh="准备一台 Windows 电脑，以及运行 Codex 的 Linux 服务器的 SSH 登录信息。">All you need is a Windows PC and SSH access to the Linux host where Codex runs.</p>
+      <a class="text-link" href="https://github.com/HaoYang-98/session-monitor/blob/main/docs/en-US/getting-started.md" id="guide" data-zh="查看使用文档">Read the setup guide</a>
     </div>
     <div class="steps">
-      <details open><summary data-en="Connect to your Linux server">连接 Linux 服务器</summary>
-        <p data-en="Open Manage sessions, then Server connections. Sign in with the Linux account that runs Codex. Verify the host fingerprint and choose Install/start collector. In Codex on the server, enter /hooks to review and trust the newly installed collector hooks.">在「管理会话」的「服务器连接」中，填写运行 Codex 的 Linux 账号和 SSH 信息。核对主机指纹，再点击「安装/启动采集端」。在服务器的 Codex 会话中输入 /hooks，核对并信任刚安装的状态采集钩子。</p>
-        <p data-en="The collector needs Python 3.10 or later. Run this on the server to check the version and path.">采集端需要 Python 3.10 或更高版本。在服务器执行下面的命令，查看版本和路径。</p>
-        <div class="command"><code>python3 -c 'import sys; print(sys.version.split()[0], sys.executable)'</code><button id="copy" data-en="Copy">复制</button></div>
+      <details open><summary data-zh="连接 Linux 服务器">Connect to your Linux server</summary>
+        <p data-zh="在「管理会话」的「服务器连接」中，填写运行 Codex 的 Linux 账号和 SSH 信息。核对主机指纹，再点击「安装/启动采集端」。在服务器的 Codex 会话中输入 /hooks，核对并信任刚安装的状态采集钩子。">Open Manage sessions, then Server connections. Sign in with the Linux account that runs Codex. Verify the host fingerprint and choose Install/start collector. In Codex on the server, enter /hooks to review and trust the newly installed collector hooks.</p>
+        <p data-zh="采集端需要 Python 3.10 或更高版本。在服务器执行下面的命令，查看版本和路径。">The collector needs Python 3.10 or later. Run this on the server to check the version and path.</p>
+        <div class="command"><code>python3 -c 'import sys; print(sys.version.split()[0], sys.executable)'</code><button id="copy" data-zh="复制">Copy</button></div>
       </details>
-      <details><summary data-en="Choose sessions and a quota source">选择会话和额度来源</summary>
-        <p data-en="Select sessions in the session list. Under Display &amp; notifications, choose a Linux host signed into Codex CLI with ChatGPT. If that host needs an HTTP proxy, enter the IP and port, test quota access, then apply.">在「会话列表」勾选会话。在「显示与通知」中，选择已通过 ChatGPT 登录 Codex CLI 的 Linux 服务器作为额度来源。若这台服务器需要 HTTP 代理，可以填写 IP 和端口，测试额度读取后应用选择。</p>
+      <details><summary data-zh="选择会话和额度来源">Choose sessions and a quota source</summary>
+        <p data-zh="在「会话列表」勾选会话。在「显示与通知」中，选择已通过 ChatGPT 登录 Codex CLI 的 Linux 服务器作为额度来源。若这台服务器需要 HTTP 代理，可以填写 IP 和端口，测试额度读取后应用选择。">Select sessions in the session list. Under Display &amp; notifications, choose a Linux host signed into Codex CLI with ChatGPT. If that host needs an HTTP proxy, enter the IP and port, test quota access, then apply.</p>
       </details>
-      <details><summary data-en="Set up desktop and Bark alerts">设置桌面提醒和 Bark 推送</summary>
-        <p data-en="In Display &amp; notifications, turn on alerts for completion or waiting for input. For iPhone alerts, enter your personal Bark push URL in the app and send a test. Keep the URL private.">在「显示与通知」开启任务完成或等待回复提醒。想在 iPhone 接收通知时，把 Bark 的个人推送地址填到电脑上的 SessionMonitor 中，发送测试通知。请妥善保管推送地址。</p>
+      <details><summary data-zh="设置桌面提醒和 Bark 推送">Set up desktop and Bark alerts</summary>
+        <p data-zh="在「显示与通知」开启任务完成或等待回复提醒。想在 iPhone 接收通知时，把 Bark 的个人推送地址填到电脑上的 SessionMonitor 中，发送测试通知。请妥善保管推送地址。">In Display &amp; notifications, turn on alerts for completion or waiting for input. For iPhone alerts, enter your personal Bark push URL in the app and send a test. Keep the URL private.</p>
       </details>
     </div>
     </div>
   </section>
   <section class="install section" id="download">
     <img src="assets/mark.png" width="88" height="88" alt="">
-    <h2 data-en="Get SessionMonitor">下载 SessionMonitor</h2>
-    <p data-en="Windows 10 (2004 or later) and Windows 11 · x64">Windows 10（2004 及以上）或 Windows 11 · x64</p>
+    <h2 data-zh="下载 SessionMonitor">Get SessionMonitor</h2>
+    <p data-zh="Windows 10（2004 及以上）或 Windows 11 · x64">Windows 10 (2004 or later) and Windows 11 · x64</p>
     <div class="actions" id="downloads">
-      <a class="btn primary" href="https://github.com/HaoYang-98/session-monitor/releases/download/v0.1.5/SessionMonitor-0.1.5-Setup.exe"><svg><use href="#windows"/></svg><span data-en="Installer · EXE">安装版 EXE</span></a>
-      <a class="btn secondary" href="https://github.com/HaoYang-98/session-monitor/releases/download/v0.1.5/SessionMonitor-0.1.5-Portable-x64.zip"><svg><use href="#box"/></svg><span data-en="Portable · ZIP">免安装版 ZIP</span></a>
+      <a class="btn primary" href="https://github.com/HaoYang-98/session-monitor/releases/download/v0.1.5/SessionMonitor-0.1.5-Setup.exe"><svg><use href="#windows"/></svg><span data-zh="安装版 EXE">Installer · EXE</span></a>
+      <a class="btn secondary" href="https://github.com/HaoYang-98/session-monitor/releases/download/v0.1.5/SessionMonitor-0.1.5-Portable-x64.zip"><svg><use href="#box"/></svg><span data-zh="免安装版 ZIP">Portable · ZIP</span></a>
     </div>
-    <a class="release" href="https://github.com/HaoYang-98/session-monitor/releases/tag/v0.1.5" data-en="v0.1.5 · Release notes">v0.1.5 · 版本说明</a>
+    <a class="release" href="https://github.com/HaoYang-98/session-monitor/releases/tag/v0.1.5" data-zh="v0.1.5 · 版本说明">v0.1.5 · Release notes</a>
   </section>
 </main>
 <dialog id="choice" aria-labelledby="choose-title">
-  <button class="close" aria-label="关闭 / Close" autofocus><svg><use href="#cross"/></svg></button>
+  <button class="close" aria-label="Close" data-aria-zh="关闭" autofocus><svg><use href="#cross"/></svg></button>
   <img src="assets/mark.png" width="64" height="64" alt="">
-  <h3 id="choose-title" data-en="Download SessionMonitor">下载 SessionMonitor</h3>
+  <h3 id="choose-title" data-zh="下载 SessionMonitor">Download SessionMonitor</h3>
   <p>v0.1.5 &nbsp; · &nbsp; Windows 10 (2004+) / 11 &nbsp; · &nbsp; x64</p>
   <div class="choices"></div>
-  <a class="release" href="https://github.com/HaoYang-98/session-monitor/releases" data-en="All releases">全部版本</a>
+  <a class="release" href="https://github.com/HaoYang-98/session-monitor/releases" data-zh="全部版本">All releases</a>
 </dialog>
 </body>
 </html>

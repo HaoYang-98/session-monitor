@@ -1,9 +1,11 @@
 const $ = sel => document.querySelector(sel)
 const all = sel => [...document.querySelectorAll(sel)]
-const labels = all('[data-en]')
-labels.forEach(el => el.dataset.zh = el.textContent)
-let en = false
-try { en = localStorage.getItem('sm-lang') === 'en' } catch {}
+const labels = all('[data-zh]').map(node => [node, node.textContent])
+const ariaLabels = all('[data-aria-zh]').map(node => [node, node.getAttribute('aria-label')])
+const requestedLang = new URLSearchParams(location.search).get('lang')
+let en = true
+try { en = localStorage.getItem('sm-lang') !== 'zh' } catch {}
+if (requestedLang === 'en' || requestedLang === 'zh') en = requestedLang === 'en'
 const tr = (zh, english) => en ? english : zh
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
@@ -125,15 +127,14 @@ window.addEventListener('hashchange',()=>{
 })
 
 function translate(){
-  const lang=en?'en':'zh'
   document.documentElement.lang=en?'en':'zh-CN'
   document.title=tr('SessionMonitor · Windows 上的 Codex 会话监控','SessionMonitor · Codex sessions on Windows')
-  for (const node of labels) node.textContent=node.dataset[lang]
+  for (const [node,english] of labels) node.textContent=en?english:node.dataset.zh
+  for (const [node,english] of ariaLabels) node.setAttribute('aria-label',en?english:node.dataset.ariaZh)
   $('.lang span').textContent=tr('EN','中文')
-  $('.lang').ariaLabel=tr('Switch to English','切换为中文')
-  $('#island').ariaLabel=tr('展开灵动岛，体验远程会话','Expand the island to explore sessions')
-  $('nav').ariaLabel=tr('主导航','Site navigation')
-  $('#guide').href='https://github.com/HaoYang-98/session-monitor/blob/main/README'+tr('.zh-CN','')+'.md'
+  $('.lang span').lang=tr('en','zh-CN')
+  $('.lang').ariaLabel=tr('切换为英文','Switch to Chinese')
+  $('#guide').href='https://github.com/HaoYang-98/session-monitor/blob/main/docs/'+tr('zh-CN','en-US')+'/getting-started.md'
   buildSessions()
   refreshBark()
   const choices=$('.choices')
@@ -153,6 +154,11 @@ $('.lang').onclick=()=>{
   lessonSubtitles.mode=en?'showing':'disabled'
   if(captions) captions.mode=en?'showing':'disabled'
   try{localStorage.setItem('sm-lang',en?'en':'zh')}catch{}
+  if(requestedLang){
+    const url=new URL(location.href)
+    url.searchParams.delete('lang')
+    history.replaceState(history.state,'',url)
+  }
 }
 let reset
 $('#copy').onclick=async()=>{
