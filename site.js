@@ -3,9 +3,12 @@ const all = sel => [...document.querySelectorAll(sel)]
 const labels = all('[data-zh]').map(node => [node, node.textContent])
 const ariaLabels = all('[data-aria-zh]').map(node => [node, node.getAttribute('aria-label')])
 const requestedLang = new URLSearchParams(location.search).get('lang')
-let en = true
-try { en = localStorage.getItem('sm-lang') !== 'zh' } catch {}
-if (requestedLang === 'en' || requestedLang === 'zh') en = requestedLang === 'en'
+// An explicit link overrides the saved choice for this visit only.
+let savedLang
+try { savedLang = localStorage.getItem('sm-lang') } catch {}
+const browserLang = /^zh(?:-|$)/i.test(navigator.language) ? 'zh' : 'en'
+const initialLang = [requestedLang, savedLang, browserLang].find(lang => lang === 'zh' || lang === 'en')
+let en = initialLang === 'en'
 const tr = (zh, english) => en ? english : zh
 const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)')
 
